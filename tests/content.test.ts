@@ -115,3 +115,10 @@ describe('overview wording', () => {
     expect(text).not.toMatch(/2\.5 ?h|18 ?min|10[–-]15 min|1[–-]3 min/)
   })
 })
+
+describe('hosting under a sub-path', () => {
+  it('media URLs are page-relative, so the site works at /Portfolio/ on GitHub Pages', async () => {
+    const { media } = await import('../src/lib/media')
+    expect(media('portrait/atresh-480.webp')).toBe('./media/portrait/atresh-480.webp')
+  })
+})
