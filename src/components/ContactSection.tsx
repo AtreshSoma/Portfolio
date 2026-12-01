@@ -15,27 +15,20 @@ export function ContactSection() {
   ]
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden pt-16 pb-14 sm:pt-24 sm:pb-20">
+    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden pt-14 pb-10 sm:pt-20 sm:pb-14">
       <div className="container-x">
         <p className="eyebrow mb-5 flex items-center gap-3 text-ink-3">
-          <span className="text-gold-ink">06</span>
+          <span className="text-gold-ink">05</span>
           <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
           Contact
         </p>
-        <h2 id="contact-title" data-split="words" className="display max-w-[14ch] text-[clamp(2.9rem,7.6vw,7.5rem)] text-ink">
+        <h2 id="contact-title" data-split="words" className="display max-w-[17ch] text-[clamp(2.9rem,6.6vw,6.75rem)] text-ink">
           {words.join(' ')} <em className="text-gold-ink">{last}.</em>
         </h2>
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-12">
+        <div className="mt-8 grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-lg leading-relaxed text-ink-2 sm:text-xl">{contact.body}</p>
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Topics I am open to discussing">
-              {contact.topics.map((topic) => (
-                <li key={topic} className="rounded-full border border-line bg-bg-raised px-3 py-1 font-mono text-[0.68rem] text-ink-2">
-                  {topic}
-                </li>
-              ))}
-            </ul>
             <div className="mt-7">
               <MagneticButton href={links.linkedin} external ariaLabel="Connect on LinkedIn (opens in a new tab)">
                 Connect on LinkedIn <ArrowUpRight className="size-4" aria-hidden="true" />

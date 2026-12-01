@@ -6,7 +6,6 @@ import { Footer } from './components/Footer'
 import { HeroSection } from './components/hero/HeroSection'
 import { InterestsSection } from './components/interests/InterestsSection'
 import { Navbar } from './components/Navbar'
-import { PlatformSection } from './components/PlatformSection'
 import { ProjectsSection } from './components/ProjectsSection'
 import { MotionDirector } from './motion/MotionDirector'
 import { ThemeProvider } from './theme/ThemeProvider'
@@ -24,7 +23,6 @@ export default function App() {
           <AboutSection />
           <ExperienceTimeline />
           <ExpertiseSection />
-          <PlatformSection />
           <ProjectsSection />
           <ContactSection />
           <InterestsSection />

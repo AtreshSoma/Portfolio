@@ -71,6 +71,7 @@ export const platform: Column[] = [
       { symbol: 'De', name: 'Delta Lake', use: 'ACID tables in a medallion layout, tuned so heavy Spark workloads finish in a fraction of the time.' },
       { symbol: 'Sy', name: 'Synapse Analytics', use: 'Enterprise warehousing and SQL analytics over the lake.' },
       { symbol: 'Fb', name: 'Microsoft Fabric', use: 'Lakehouse and warehouse modernisation: moving enterprise analytics onto Fabric.' },
+      { symbol: 'Fw', name: 'Fabric Warehouse', use: 'T-SQL warehousing on the same OneLake Delta tables, for SQL-first teams and workloads.' },
       { symbol: 'Uc', name: 'Unity Catalog', use: 'Governance: ownership, lineage and access managed in one place.' },
     ],
   },
@@ -107,4 +108,17 @@ export const operations: Service[] = [
   { symbol: 'Pa', name: 'Power Automate', use: 'Business-side automation that removes manual operational steps.' },
   { symbol: 'Do', name: 'Azure DevOps', use: 'Repos, pipelines and releases for data and BI assets.' },
   { symbol: 'Gh', name: 'GitHub', use: 'Version control and CI for personal products and tooling.' },
+]
+
+/**
+ * A compact, recruiter-friendly index of the same stack, grouped by what each tool does. Every entry
+ * appears elsewhere in this file, architecture.ts or expertise.ts.
+ */
+export const techIndex: { group: string; items: string[] }[] = [
+  { group: 'Ingestion & orchestration', items: ['Azure Data Factory', 'Fabric Pipelines', 'CDC & incremental loads', 'Logic Apps', 'Azure Functions'] },
+  { group: 'Storage & lakehouse', items: ['ADLS Gen2', 'OneLake', 'Delta Lake', 'Fabric Lakehouse', 'Fabric Warehouse', 'Synapse Analytics'] },
+  { group: 'Processing', items: ['Databricks', 'PySpark', 'Spark SQL', 'Python', 'SQL'] },
+  { group: 'Semantic models & BI', items: ['Power BI', 'DAX', 'Semantic models', 'Direct Lake', 'Dynamic RLS', 'Incremental refresh'] },
+  { group: 'Governance & DevOps', items: ['Unity Catalog', 'Azure DevOps', 'GitHub', 'Power Automate', 'Freshness monitoring'] },
+  { group: 'AI & product', items: ['Copilot Studio', 'AI APIs', 'React', 'TypeScript', 'Flask'] },
 ]

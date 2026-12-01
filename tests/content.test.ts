@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stages } from '../src/data/architecture'
-import { roles } from '../src/data/experience'
+import { caseStudies, roles } from '../src/data/experience'
 import { expertise } from '../src/data/expertise'
-import { caseStudies, projects } from '../src/data/projects'
+import { projects } from '../src/data/projects'
 import { links, nav, person } from '../src/data/site'
 import { operations, platform } from '../src/data/toolkit'
 
@@ -40,6 +40,7 @@ describe('projects', () => {
       expect(p.approach.length, p.id).toBeGreaterThan(0)
       expect(p.results.length, p.id).toBeGreaterThan(0)
       expect(p.media.length, p.id).toBeGreaterThan(0)
+      expect(p.facts.length, p.id).toBe(4)
       // Either a public link or an explicit availability note, never silence.
       expect(p.links.length > 0 || !!p.availability, p.id).toBe(true)
     }
@@ -52,6 +53,10 @@ describe('projects', () => {
 
   it('financial project carries its disclaimer', () => {
     expect(projects.find((p) => p.id === 'quanta')?.disclaimer).toMatch(/not financial advice/i)
+  })
+
+  it('roles carry three highlights each', () => {
+    for (const r of roles) expect(r.highlights.length, r.id).toBe(3)
   })
 
   it('case studies have problem, approach and result', () => {
@@ -69,6 +74,8 @@ describe('links and privacy', () => {
   it('no email address or phone number is hardcoded in content or components', () => {
     const files = [...readdirSync(path.join(root, 'src', 'data')).map((f) => path.join('src', 'data', f)), 'index.html']
     const text = files.map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n')
+      // ADLS storage URIs (container@account.dfs.core.windows.net) are paths, not email addresses.
+      .replace(/[\w-]+@[\w-]+\.dfs\.core\.windows\.net/g, '')
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i)
     expect(text).not.toMatch(/\+?\d[\d\s().-]{9,}\d/)
   })
@@ -105,6 +112,47 @@ describe('platform and interests', () => {
 
   it('platform stages match the hero architecture', () => {
     expect(platform.map((c) => c.stage)).toEqual(stages.map((s) => s.short))
+    expect(platform.map((c) => c.id)).toEqual(stages.map((s) => s.id))
+  })
+
+  it('every stage is owned by at least one discipline', () => {
+    for (const s of stages) expect(expertise.some((e) => e.stages.includes(s.id)), s.id).toBe(true)
+  })
+
+  it('the expertise journey walks the seven stages in order, and every code artifact carries the record', async () => {
+    const { steps, RECORD } = await import('../src/data/journey')
+    expect(steps.map((x) => x.id)).toEqual(stages.map((x) => x.id))
+    for (const st of steps.slice(0, -1)) {
+      expect(st.lines.length, st.id).toBeGreaterThan(3)
+      expect(JSON.stringify(st.lines), st.id).toContain(RECORD)
+    }
+  })
+
+  it('the technology index covers every core skill the owner listed', async () => {
+    const { techIndex } = await import('../src/data/toolkit')
+    const text = techIndex.flatMap((g) => g.items).join(' | ')
+    for (const k of ['Azure Data Factory', 'Synapse', 'Logic Apps', 'Azure Functions', 'ADLS', 'Databricks', 'PySpark', 'Delta Lake', 'Fabric', 'OneLake', 'Lakehouse', 'Warehouse', 'Direct Lake', 'Power BI', 'DAX', 'Semantic models', 'RLS', 'CDC', 'Unity Catalog'])
+      expect(text, k).toContain(k)
+  })
+
+  it('the finale claims no visited places: the US map is one outline, with New York only', async () => {
+    const { US_OUTLINE } = await import('../src/components/interests/usOutline')
+    expect(US_OUTLINE.length).toBeGreaterThan(1000)
+    const src = readFileSync(path.join(root, 'src/components/interests/Atlas.tsx'), 'utf8')
+    expect(src).not.toMatch(/US_STATES|statesExplored/)
+  })
+
+  it('every case study sits on a real journey stage', () => {
+    const ids = new Set([...stages.map((x) => x.id), 'ops'])
+    for (const c of caseStudies) expect(ids.has(c.stage), c.id).toBe(true)
+    expect(new Set(caseStudies.map((c) => c.stage)).size).toBe(caseStudies.length)
+  })
+
+  it('finale frames fall inside the afternoon, in order', async () => {
+    const { frames, day } = await import('../src/data/interests')
+    const times = frames.map((f) => f.time)
+    expect([...times].sort()).toEqual(times)
+    for (const t of times) expect(t >= day.start && t <= day.end, t).toBe(true)
   })
 })
 

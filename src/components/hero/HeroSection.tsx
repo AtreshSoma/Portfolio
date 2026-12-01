@@ -172,7 +172,7 @@ export function HeroSection() {
       id="top"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className={`relative ${sequence ? 'h-[220svh] [@media(max-aspect-ratio:1/1)]:h-[185svh]' : ''}`}
+      className={`relative ${sequence ? 'h-[140svh] [@media(max-aspect-ratio:1/1)]:h-[130svh]' : ''}`}
     >
       <div data-hero-stage className={`${sequence ? 'sticky top-0' : 'relative'} h-svh min-h-[34rem] overflow-clip`}>
         {sequence && <canvas ref={canvasRef} aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${live ? 'opacity-100' : 'opacity-0'}`} />}
@@ -220,7 +220,7 @@ export function HeroSection() {
           <div className="max-w-[min(46rem,52%)] [@media(max-aspect-ratio:1/1)]:max-w-none">
             <p data-hero-copy className="rise eyebrow flex items-center gap-3 text-ink-2" style={{ '--d': '0s' } as CSSProperties}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
-              {person.organization}
+              {hero.eyebrow}
             </p>
             <h1 id="hero-title" data-hero-copy className="display mt-5 text-[clamp(3.5rem,9.6vw,9.75rem)] text-ink">
               Hi, I’m <em className="text-gold-ink">Atresh.</em>
@@ -241,19 +241,18 @@ export function HeroSection() {
             </div>
           </div>
 
-          <ul
+          <dl
             data-hero-copy
-            aria-label="Credentials"
-            className="rise mt-8 hidden max-w-[min(46rem,52%)] grid-cols-2 gap-x-8 gap-y-2 border-t border-line pt-4 lg:grid [@media(max-height:680px)]:hidden"
+            className="rise mt-9 hidden max-w-[min(46rem,52%)] grid-cols-4 gap-6 border-t border-line pt-5 lg:grid [@media(max-height:680px)]:hidden"
             style={{ '--d': '0.55s' } as CSSProperties}
           >
-            {hero.credentials.map((c, i) => (
-              <li key={c} className="flex items-baseline gap-2.5 text-sm text-ink-2">
-                <span className="font-mono text-[0.68rem] text-ink-3 tabular-nums">0{i + 1}</span>
-                {c}
-              </li>
+            {hero.proof.map((p, i) => (
+              <div key={p.label} className="flex flex-col">
+                <dt className="order-2 mt-1.5 text-[0.8rem] leading-snug text-ink-2">{p.label}</dt>
+                <dd className={`display order-1 text-[clamp(1.6rem,2.1vw,2.1rem)] leading-none ${i === 0 ? 'text-gold-ink' : 'text-ink'}`}>{p.value}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </div>
 
         {/* Sequence overlay: the statement and the architecture labels resolve as the morph lands. */}

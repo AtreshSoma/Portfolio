@@ -42,10 +42,17 @@ export const links: Links = {
 }
 
 export const hero = {
-  greeting: "HI, I'M ATRESH.",
   headline: person.headline,
-  body: 'I architect cloud data platforms on Microsoft Azure and Fabric — from PySpark and ADF pipelines to governed lakehouses, Power BI semantic models, and AI workflows.',
-  credentials: ['10+ Years of Engineering Experience', 'Enterprise Data Architecture', 'Microsoft Azure, Fabric & Databricks', 'Power BI, Semantic Models & AI'],
+  /** Short credibility line above the name. */
+  eyebrow: `${person.organization} · ex-Microsoft`,
+  body: 'I design and build the cloud data platforms enterprises run on: Azure and Microsoft Fabric lakehouses, PySpark pipelines, governed Power BI semantic models and the AI workflows on top.',
+  /** Verifiable facts only: no invented metrics. */
+  proof: [
+    { value: '10+', label: 'years in data & analytics engineering' },
+    { value: 'Microsoft', label: 'Senior Data Engineer, Finance' },
+    { value: 'Otsuka', label: 'leads enterprise BI engineering' },
+    { value: '3', label: 'products built end to end' },
+  ],
   /** The statement that resolves when the portrait has become the data architecture. */
   sequence: {
     lead: 'Raw data in.',
@@ -56,35 +63,15 @@ export const hero = {
 }
 
 export const about = {
-  lead: 'Over ten years in data and analytics engineering — turning fragile pipelines into governed cloud lakehouses on Azure and Microsoft Fabric, and building the semantic models and AI tools teams rely on daily.',
-  pillars: [
-    {
-      title: 'Platforms that scale',
-      body: 'Medallion lakehouses across Azure, ADLS Gen2, Databricks, Synapse, and Microsoft Fabric — anchored on one governed copy of the data.',
-    },
-    {
-      title: 'Performance that shows',
-      body: 'Slow Spark jobs, extractors, and semantic models re-engineered with Delta Lake layout tuning, incremental loads, and disciplined DAX.',
-    },
-    {
-      title: 'Intelligence people trust',
-      body: 'Enterprise Power BI reporting with dynamic RLS, automated freshness monitoring, and AI assistants grounded in governed semantic models.',
-    },
-  ],
+  lead: 'Over ten years of turning fragile pipelines into governed cloud platforms. At Microsoft I engineered Finance data platforms on Azure and Spark. At Otsuka I lead the BI engineering behind governed Power BI field reporting.',
 }
 
 export const contact = {
   heading: "Let's Build Something Meaningful.",
-  body: 'Whether you are scaling an enterprise data platform, modernizing onto Microsoft Fabric, strengthening Power BI governance, or shipping an AI product — let’s talk.',
-  topics: [
-    'Enterprise Data Architecture',
-    'Azure & Microsoft Fabric Modernization',
-    'Power BI & Semantic Governance',
-    'AI Workflows & Product Engineering',
-  ],
+  body: 'Scaling an enterprise data platform, moving onto Microsoft Fabric, tightening Power BI governance or shipping an AI product? I am glad to compare notes.',
 }
 
-export const footer = `© ${new Date().getFullYear()} ${person.fullName}. Designed with purpose. Engineered with precision.`
+export const footer = `© ${new Date().getFullYear()} ${person.fullName}.`
 
 export interface NavItem {
   id: string
@@ -96,7 +83,7 @@ export interface NavItem {
 export const nav: NavItem[] = [
   { id: 'about', label: 'About' },
   { id: 'experience', label: 'Experience' },
-  { id: 'expertise', label: 'Expertise', also: ['platform'] },
+  { id: 'expertise', label: 'Expertise' },
   { id: 'projects', label: 'Projects' },
   { id: 'contact', label: 'Contact' },
 ]

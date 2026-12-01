@@ -28,6 +28,8 @@ export interface Project {
   approach: string[]
   stack: string[]
   results: string[]
+  /** Four verifiable facts for the card's fact strip. Each comes from the project's own code or docs. */
+  facts: { value: string; label: string }[]
   media: Media[]
   links: ProjectLink[]
   /** Shown instead of links when a repository is private. */
@@ -60,6 +62,12 @@ export const projects: Project[] = [
       'Dashboard binds to 127.0.0.1 only; profile data stays in gitignored local files',
       'No CAPTCHA solving, login bypass or guessed legal and visa answers',
     ],
+    facts: [
+      { value: '8+', label: 'applicant tracking systems' },
+      { value: '~26', label: 'occupational families, as data' },
+      { value: '0', label: 'résumé claims invented' },
+      { value: '1', label: 'click left to you: Submit' },
+    ],
     media: [
       { src: 'jobagent/hero-1440-dark', label: 'Overview', alt: 'JobAgent overview: “All the work. Your call.” beside a stack of scored job cards' },
       { src: 'jobagent/tailor-1440-dark', label: 'Tailor', alt: 'JobAgent tailoring view comparing the master résumé with the tailored copy, showing zero added lines' },
@@ -91,6 +99,12 @@ export const projects: Project[] = [
       'Every call carries an evidence flag stating whether its model was tested out of sample',
       'Four test suites: Python, golden master, JavaScript and Playwright on desktop, tablet and phone',
       'Read-only by design: it places no orders',
+    ],
+    facts: [
+      { value: '4', label: 'engines, one decision core' },
+      { value: '20', label: 'shared service modules' },
+      { value: '4', label: 'test suites, desktop to phone' },
+      { value: '0', label: 'orders placed: read-only' },
     ],
     media: [
       { src: 'quanta/overview', label: 'Overview', alt: 'QUANTA Overview: market mood gauge, index quote board and intraday S&P 500 chart' },
@@ -125,6 +139,12 @@ export const projects: Project[] = [
       'Camera frames are processed locally and never uploaded',
       'Wonderland Portal: a separate storybook realm for young children',
     ],
+    facts: [
+      { value: '18', label: 'motion games' },
+      { value: '19', label: 'discoverable gestures' },
+      { value: '3', label: 'inputs: hands, face, body' },
+      { value: '0', label: 'camera frames uploaded' },
+    ],
     media: [
       { src: 'playmagic/home', label: 'Home', alt: 'AETHERIA Home: a two-column game picker listing 18 motion games' },
       { src: 'playmagic/rally', label: 'Nebula Rally', alt: 'Nebula Rally kart racer on a neon space track' },
@@ -149,58 +169,9 @@ export const projects: Project[] = [
     approach: [],
     stack: [],
     results: [],
+    facts: [],
     media: [],
     links: [],
     visible: false,
-  },
-]
-
-export interface CaseStudy {
-  id: string
-  title: string
-  problem: string
-  approach: string
-  stack: string[]
-  result: string
-  diagram: 'perf' | 'fabric' | 'freshness' | 'security'
-}
-
-/** Anonymized enterprise work. No employer data, internal names, screenshots or architecture. */
-export const caseStudies: CaseStudy[] = [
-  {
-    id: 'perf',
-    title: 'Spark & Delta Lake performance',
-    problem: 'A long-running Spark workload and slow extractor cycle were bottlenecking downstream reporting windows.',
-    approach: 'Re-engineered Spark transformations with Delta Lake file-layout optimization alongside incremental extraction cadence.',
-    stack: ['Apache Spark', 'PySpark', 'Delta Lake'],
-    result: 'Processing time cut dramatically, giving downstream reporting fresher data on a faster cadence.',
-    diagram: 'perf',
-  },
-  {
-    id: 'fabric',
-    title: 'Microsoft Fabric modernization',
-    problem: 'Fragmented enterprise analytics workloads needed consolidation onto a unified, governed lakehouse platform.',
-    approach: 'Migrated enterprise analytics workloads onto Microsoft Fabric lakehouses, OneLake storage, and shared semantic models.',
-    stack: ['Microsoft Fabric', 'OneLake', 'Semantic Models'],
-    result: 'Unified enterprise reporting onto one governed OneLake copy with streamlined engine maintenance.',
-    diagram: 'fabric',
-  },
-  {
-    id: 'freshness',
-    title: 'Data freshness & operational automation',
-    problem: 'Stale data fails silently: executive dashboards keep rendering long after an upstream pipeline stalls.',
-    approach: 'Engineered automated freshness checks paired with event-driven Azure Logic Apps and Power Automate alert workflows.',
-    stack: ['Azure', 'Logic Apps', 'Power Automate'],
-    result: 'Upstream delays surface proactively so engineering teams resolve pipeline issues before business users notice.',
-    diagram: 'freshness',
-  },
-  {
-    id: 'security',
-    title: 'Semantic modeling & security',
-    problem: 'A single enterprise reporting estate needed to serve distinct audiences with strict data-isolation boundaries.',
-    approach: 'Implemented dynamic row-level security and shared DAX business logic inside governed Power BI semantic models.',
-    stack: ['Power BI', 'DAX', 'Dynamic RLS'],
-    result: 'One governed semantic model serves every audience safely without duplicating reports or logic.',
-    diagram: 'security',
   },
 ]

@@ -98,42 +98,53 @@ async function axe(page, label) {
     assert(text?.includes('Skip to content'), `focused: ${text}`)
   })
 
-  await check('platform tiles reveal how each service is used, on focus and click', async () => {
-    const tile = page.locator('#platform button', { hasText: 'Logic Apps' })
-    await tile.focus()
-    assert((await tile.getAttribute('aria-expanded')) === 'true', 'tile did not expand on focus')
-    const adf = page.locator('#platform button', { hasText: 'Azure Data Factory' })
-    await adf.click()
-    assert((await adf.getAttribute('aria-expanded')) === 'true', 'tile did not expand on click')
-  })
-
-  await check('finale scene renders its journey and four prints, and closes the page', async () => {
-    await page.evaluate(() => document.getElementById('interests').scrollIntoView({ behavior: 'instant' }))
-    await page.waitForSelector('#interests [data-j="globe"]', { timeout: 4000 })
-    const prints = await page.$$eval('#interests [data-print]', (els) => els.length)
-    assert(prints === 4, `expected 4 prints, got ${prints}`)
-    const closing = await page.textContent('#interests [data-j="close-b"]')
-    assert(closing?.includes('Thanks for coming along'), `closing line: ${closing}`)
-  })
-
-  await check('the Delhi–New York flight lands, reverses, and leads into the road and prints', async () => {
-    const advance = async (progress) => {
-      await page.locator('[data-j="stage"]').evaluate((stage, p) => {
-        const section = stage.parentElement
-        scrollTo({ top: scrollY + section.getBoundingClientRect().top + (section.offsetHeight - innerHeight) * p, behavior: 'instant' })
-      }, progress)
+  await check('expertise journey: scrolling through the stages drives the lineage console', async () => {
+    const stepTop = (i) => page.locator(`#expertise [data-step="${i}"]`).evaluate((el) => el.getBoundingClientRect().top + scrollY)
+    const goTo = async (i) => {
+      const y = await stepTop(i)
+      await page.evaluate((y) => scrollTo({ top: y - innerHeight * 0.5, behavior: 'instant' }), y)
+      await page.waitForTimeout(500)
     }
-    const route = page.locator('[data-j="route"]')
-    await advance(0.177)
-    await page.waitForFunction(() => Number(document.querySelector('[data-j="route"]').getAttribute('stroke-dashoffset')) < 0.005)
-    await advance(0.065)
-    await page.waitForFunction(() => Number(document.querySelector('[data-j="route"]').getAttribute('stroke-dashoffset')) > 0.6)
-    assert(Number(await route.getAttribute('stroke-dashoffset')) < 1, 'flight did not reverse along the arc')
-    await advance(0.75)
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-j="beam"]')).opacity) > 0.95)
+    await goTo(3)
+    assert((await page.textContent('#expertise figure')).includes('dropDuplicates'), 'console did not show the Spark transform at stage 04')
+    await goTo(4)
+    assert((await page.textContent('#expertise figure')).includes('MERGE INTO'), 'console did not show the Delta MERGE at stage 05')
+    await goTo(6)
+    assert((await page.textContent('#expertise figure')).includes('Why is West up today?'), 'console did not reach the decision at stage 07')
+    const notes = await page.locator('#expertise [data-step]').count()
+    assert(notes === 7, `expected 7 stage notes, got ${notes}`)
+    assert((await page.textContent('#expertise')).includes('In practice'), 'case studies missing from the journey')
+  })
+
+  await check('finale: flight, US arrival, the drive from golden hour to night, then the prints develop', async () => {
+    const advance = (p) =>
+      page.locator('#interests').evaluate((el, p) => {
+        // Mirrors the finale's trigger: held on tall screens (wide: from 65% of the viewport), else from 80%.
+        const held = matchMedia('(min-height: 700px)').matches
+        const wide = matchMedia('(min-width: 1024px)').matches
+        const top = el.getBoundingClientRect().top + scrollY
+        const start = top - innerHeight * (held ? (wide ? 0.65 : 0.25) : 0.8)
+        const end = top + el.offsetHeight - innerHeight
+        scrollTo({ top: start + (end - start) * p, behavior: 'instant' })
+      }, p)
+    const opacity = (sel) => page.locator(sel).evaluate((e) => Number(getComputedStyle(e).opacity))
+    await page.locator('#interests').scrollIntoViewIfNeeded()
+    await page.waitForSelector('#interests [data-j="globe"]', { state: 'attached', timeout: 6000 })
+    await advance(0.21)
+    await page.waitForFunction(() => Number(document.querySelector('[data-j="route"]').getAttribute('stroke-dashoffset')) < 0.01, null, { timeout: 6000 })
+    await advance(0.3)
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-j="us"]')).opacity) > 0.9)
+    await advance(0.55)
+    await page.waitForFunction(() => document.querySelector('[data-r="phase"]').textContent === 'Golden hour')
+    assert((await opacity('[data-j="vf"]')) > 0.9, 'viewfinder hidden during the drive')
+    assert((await opacity('[data-j="keepers"]')) < 0.1, 'prints visible before the memories beat')
+    await advance(0.84)
+    await page.waitForFunction(() => document.querySelector('[data-r="phase"]').textContent === 'Night')
+    await page.waitForFunction(() => document.querySelector('[data-r="count"]').textContent === '4/4', null, { timeout: 6000 })
     await advance(1)
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-j="close-b"]')).opacity) > 0.99)
-    assert(await page.locator('[data-print]').evaluateAll(prints => prints.every(p => Number(getComputedStyle(p).opacity) > 0.99)), 'a final print is hidden')
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-dev]')].every((e) => Number(getComputedStyle(e).opacity) < 0.02))
+    assert((await opacity('[data-j="keepers"]')) > 0.98, 'prints hidden at the end')
+    assert((await page.textContent('#interests')).includes('not my photographs'), 'illustrations are not labelled')
   })
 
   await check('theme toggle switches and persists', async () => {
@@ -232,23 +243,18 @@ for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 9
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  await check('short phone layouts separate the portrait, introduction, and flight map', async () => {
+  await check('short phone layouts separate the portrait and introduction', async () => {
     const portrait = await page.locator('[data-hero-portrait]').boundingBox()
     const heading = await page.locator('[data-hero-copy]').first().boundingBox()
     assert(portrait.y + portrait.height <= heading.y, 'portrait overlaps the hero introduction')
-    const intro = await page.locator('[data-j="intro"]').boundingBox()
-    const globe = await page.locator('[data-j="globe"] image').boundingBox()
-    assert(intro.y + intro.height < globe.y, 'introduction overlaps the globe')
   })
-  await check('platform descriptions open on first tap and fit narrow screens', async () => {
-    const tile = page.locator('#platform button').first()
-    await tile.tap()
-    assert(await tile.getAttribute('aria-expanded') === 'true', 'first tap closed the tile')
-    await tile.tap()
-    assert(await tile.getAttribute('aria-expanded') === 'false', 'second tap did not close the tile')
-    const clipped = await page.locator('#platform button').evaluateAll(tiles => tiles.filter(tile =>
-      tile.querySelector('[id^="service-"]').offsetTop + tile.querySelector('[id^="service-"]').offsetHeight > tile.clientHeight + 2).length)
-    assert(!clipped, `${clipped} descriptions are clipped`)
+  await check('the lineage console stays readable under the nav on a narrow phone', async () => {
+    await page.locator('#expertise [data-step="3"]').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(400)
+    const box = await page.locator('#expertise figure').boundingBox()
+    assert(box.y >= 60 && box.height < 568 * 0.75, `console box ${JSON.stringify(box)}`)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    assert(overflow <= 0, `overflows by ${overflow}px`)
   })
   await ctx.close()
 }

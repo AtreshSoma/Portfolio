@@ -126,6 +126,13 @@ html.lenis body {
     transition-duration: 0.001ms !important;
   }
 }
+/* Entrances do not run at all under reduced motion: content is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .panel-in {
+    animation: none !important;
+  }
+}
 
 body {
   background: var(--bg);
@@ -280,41 +287,11 @@ button {
   animation: panel-in 420ms var(--ease-out-expo) both;
 }
 
-@keyframes flow-dash {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
-/* Accordion that animates to its content height without measuring (grid rows 0fr → 1fr). */
-.accordion-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 520ms var(--ease-out-expo);
-}
-.accordion-panel[data-open="true"] {
-  grid-template-rows: 1fr;
-}
-.accordion-panel > * {
-  overflow: hidden;
-}
-
 /* The animation enables stacking only while every card fits below the nav. */
 [data-project-stack].is-stacked > [data-card-slot] {
   position: sticky;
 }
 
-/* ---------- Finale: the long way round ---------- */
-/* The globe sits right of the heading on wide screens and below it on tall ones (SVG user units). */
-.globe-fit {
-  transform-origin: 800px 450px;
-  transform: translate(250px, -20px);
-}
-@media (max-aspect-ratio: 1/1) {
-  .globe-fit {
-    transform: translate(0px, 150px) scale(0.78);
-  }
-}
 /* Short phones need natural reading space for the portrait and introduction. */
 @media (max-aspect-ratio: 1/1) and (max-height: 760px) {
   [data-hero-stage] {
@@ -332,98 +309,48 @@ button {
     height: auto;
     padding-block: 1.25rem 2rem;
   }
-  [data-j="stage"] [data-j="intro"] {
-    padding-top: 5rem;
-  }
-  [data-j="stage"] [data-j="intro"] h2 {
-    font-size: 2rem;
-  }
-  [data-j="stage"] [data-j="intro"] p {
-    font-size: 1rem;
-    line-height: 1.45;
-    margin-top: .75rem;
-  }
-}
-/* Ultrawide crops the sky (the scene is bottom-anchored), so the globe drops clear of the nav. */
-@media (min-aspect-ratio: 2/1) {
-  .globe-fit {
-    transform: translate(250px, 90px) scale(0.9);
-  }
 }
 
-/* Idle life, only while the scene is on screen (.is-live) and never under reduced motion. */
-@keyframes twinkle {
+/* ---------- Expertise console ---------- */
+/* Artifact lines arrive one after another as each stage opens (the finished state is the default). */
+@keyframes line-in {
   from {
-    opacity: 1;
+    opacity: 0;
+    transform: translateX(-6px);
   }
-  to {
+}
+@keyframes pulse-dot {
+  50% {
     opacity: 0.35;
   }
 }
-@keyframes sway {
-  from {
-    transform: rotate(-0.9deg);
-  }
-  to {
-    transform: rotate(0.9deg);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .is-live .twinkle {
-    animation: twinkle 2.4s ease-in-out infinite alternate;
+  .line-in {
+    animation: line-in 380ms var(--ease-out-expo) both;
+    animation-delay: calc(var(--i, 0) * 38ms);
   }
-  .is-live .sway {
-    animation: sway 5.5s ease-in-out infinite alternate;
+  .pulse-dot {
+    animation: pulse-dot 2.4s ease-in-out infinite;
   }
 }
 
-/* ---------- Impact drawings (class-driven; the finished drawing is the default) ---------- */
-[data-impact] .needle {
-  transform: rotate(52deg);
-}
-.motion-ok [data-impact] .draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.1s var(--ease-out-quart);
-}
-.motion-ok [data-impact] .draw-mid {
-  transition-delay: 0.15s;
-}
-.motion-ok [data-impact] .draw-late {
-  transition-delay: 0.35s;
-}
-.motion-ok [data-impact] .needle {
-  transform: rotate(-70deg);
-  transition: transform 1.5s var(--ease-out-expo) 0.3s;
-}
-.motion-ok [data-impact] .merge {
-  transform: scale(0.6);
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  transition: transform 0.7s var(--ease-out-expo) 0.7s, opacity 0.4s ease 0.7s;
-}
-.motion-ok [data-impact].is-in .draw {
-  stroke-dashoffset: 0;
-}
-.motion-ok [data-impact].is-in .needle {
-  transform: rotate(52deg);
-}
-.motion-ok [data-impact].is-in .merge {
-  transform: scale(1);
-  opacity: 1;
-}
-@keyframes pulse-once {
-  0%,
-  100% {
-    transform: scale(1);
+/* ---------- Finale ---------- */
+/* Tall screens with motion hold the scene for a 50svh beat (the flight, the arrival, the drive and the
+   prints). Only once the motion runtime is running (.motion-ok), so no-JS and reduced-motion visitors
+   never get an empty hold. Keep in sync with HELD in InterestsSection.tsx. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
+  .motion-ok .finale {
+    height: 150svh;
   }
-  50% {
-    transform: scale(1.8);
+  .motion-ok .finale-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
   }
 }
-.motion-ok [data-impact].is-in .pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pulse-once 0.9s var(--ease-out-quart) 1s 2;
+/* The road trip is part of the held journey. The still (no JS, reduced motion) and short screens show
+   the prints on open ground instead, so nothing drives through them. */
+.finale:not([data-mode='held']) [data-j='road'],
+.finale:not([data-mode='held']) [data-j='car'] {
+  display: none;
 }

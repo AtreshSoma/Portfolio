@@ -23,7 +23,7 @@ export function SectionHeading({ id, index, label, children, inverse, className 
         <span aria-hidden="true" className={`h-px w-8 ${inverse ? 'bg-ink-inverse-2/40' : 'bg-line-strong'}`} />
         {label}
       </p>
-      <h2 id={id} data-split={reveal} className={`display text-[clamp(3rem,7.4vw,7.25rem)] ${inverse ? 'text-ink-inverse' : 'text-ink'}`}>
+      <h2 id={id} data-split={reveal} className={`display text-[clamp(2.75rem,6.2vw,6rem)] ${inverse ? 'text-ink-inverse' : 'text-ink'}`}>
         {children}
       </h2>
     </div>

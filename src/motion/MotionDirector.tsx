@@ -8,8 +8,6 @@ import { loadMotion } from './runtime'
  *   data-split          heading: lines rise out of a mask, once
  *   data-scrub-words    statement: words brighten with scroll (floor keeps WCAG AA contrast)
  *   data-reveal         group: children rise in once, staggered (used sparingly)
- *   data-count          figure: counts to its value once
- *   data-bar            impact bar: scales from the "before" length to its ratio, once
  *   data-parallax       media: drifts a few percent inside its frame while in view
  *   data-stack-card     project card: recedes as the next card slides over it
  *
@@ -90,43 +88,6 @@ export function MotionDirector() {
           )
         })
 
-        // Roles wipe in from the left, each on its own trigger.
-        q<HTMLElement>('[data-wipe]').forEach((el) => {
-          gsap.fromTo(
-            el,
-            { clipPath: 'inset(0 100% 0 0)', x: -24 },
-            { clipPath: 'inset(0 0% 0 0)', x: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%', once: true } },
-          )
-        })
-
-        // Impact cards slide in sideways, then their line drawings draw (CSS, via .is-in).
-        q<HTMLElement>('[data-impact]').forEach((group) => {
-          gsap.from(group.children, {
-            x: 48,
-            opacity: 0,
-            duration: 0.9,
-            ease: 'power3.out',
-            stagger: 0.09,
-            scrollTrigger: { trigger: group, start: 'top 82%', once: true, onEnter: () => window.setTimeout(() => group.classList.add('is-in'), 250) },
-          })
-        })
-
-        // The inverse expertise panel rises into place as it enters (scrubbed), then its cards settle.
-        q<HTMLElement>('[data-rise]').forEach((el) => {
-          gsap.fromTo(el, { scale: 0.94, y: 60 }, { scale: 1, y: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 35%', scrub: 0.8 } })
-        })
-        q<HTMLElement>('[data-cards]').forEach((group) => {
-          gsap.from(group.children, {
-            y: 28,
-            scale: 0.97,
-            opacity: 0,
-            duration: 0.85,
-            ease: 'power3.out',
-            stagger: 0.07,
-            scrollTrigger: { trigger: group, start: 'top 82%', once: true },
-          })
-        })
-
         // Reading progress: a hairline under the nav (compositor-only scaleX).
         const bar = document.querySelector('[data-progress]')
         if (bar)
@@ -142,29 +103,6 @@ export function MotionDirector() {
             stagger: 0.08,
             scrollTrigger: { trigger: group, start: 'top 85%', once: true },
           })
-        })
-
-        // Platform table: tiles build column by column (stage order), a compositor-only pulse runs the rail once.
-        q<HTMLElement>('[data-tiles]').forEach((group) => {
-          const tiles = gsap.utils.toArray<HTMLElement>(group.querySelectorAll('[data-tile]'))
-          gsap.from(tiles, {
-            y: 22,
-            opacity: 0,
-            duration: 0.72,
-            ease: 'power3.out',
-            stagger: (_i: number, el: HTMLElement) => Number(el.dataset.col) * 0.055 + Number(el.dataset.row) * 0.035,
-            scrollTrigger: { trigger: group, start: 'top 84%', once: true },
-          })
-          const pulse = group.querySelector<HTMLElement>('[data-flow-pulse]')
-          if (pulse)
-            gsap
-              .timeline({ scrollTrigger: { trigger: group, start: 'top 84%', once: true } })
-              .fromTo(
-                pulse,
-                { x: 0, opacity: 0 },
-                { x: () => Math.max(0, (pulse.parentElement?.clientWidth ?? 0) - pulse.offsetWidth), opacity: 1, duration: 1.5, ease: 'power2.inOut' },
-              )
-              .to(pulse, { opacity: 0, duration: 0.3 })
         })
 
         q<HTMLElement>('[data-parallax]').forEach((el) => {

@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
 import { projects } from '../data/projects'
-import { CaseStudiesCard } from './CaseStudiesCard'
 import { ProjectCard } from './ProjectCard'
 import { SectionHeading } from './ui/SectionHeading'
 
@@ -11,17 +10,17 @@ import { SectionHeading } from './ui/SectionHeading'
  * card taller than the viewport cannot be pinned without hiding content.
  */
 export function ProjectsSection() {
-  const cards: ReactNode[] = [...projects.filter((p) => p.visible).map((p) => <ProjectCard key={p.id} project={p} />), <CaseStudiesCard key="case-studies" />]
+  const cards: ReactNode[] = projects.filter((p) => p.visible).map((p) => <ProjectCard key={p.id} project={p} />)
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className="container-x pt-16 pb-12 sm:pt-24">
+    <section id="projects" aria-labelledby="projects-title" className="container-x pt-14 pb-8 sm:pt-20">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <SectionHeading id="projects-title" index="05" label="Selected work" reveal="clip">
+        <SectionHeading id="projects-title" index="04" label="Selected work" reveal="clip">
           Products I <em>build</em>
         </SectionHeading>
-        <p className="max-w-sm text-lg text-ink-2 lg:pb-2">Software I architect and ship end to end, alongside the anonymized enterprise engineering behind my day job.</p>
+        <p className="max-w-sm text-lg text-ink-2 lg:pb-2">Three products I designed and engineered end to end: an AI job-search agent, an equity research workstation and a camera-controlled game hub. Each is honest about what it does, and what it will not do.</p>
       </div>
-      <div data-project-stack className="mt-10">
+      <div data-project-stack className="mt-8">
         {cards.map((card, i) => (
           <Fragment key={i}>
             {/* Non-sticky marker at the card's natural position: the scroll trigger for the card above. */}

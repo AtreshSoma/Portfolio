@@ -13,7 +13,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "node tests/e2e.mjs",
-    "shoot": "node scripts/shoot.mjs"
+    "shoot": "node scripts/shoot.mjs",
+    "us-outline": "node scripts/us-outline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
@@ -32,11 +33,14 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "axe-core": "^4.14.1",
+    "d3-geo": "^3.1.2",
     "oxlint": "^1.94.0",
     "playwright": "^1.65.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
+    "topojson-client": "^3.1.0",
     "typescript": "~7.0.2",
+    "us-atlas": "^3.0.1",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
