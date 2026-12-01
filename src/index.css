@@ -4,7 +4,6 @@
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
-@custom-variant stack (@media (min-width: 1024px) and (min-height: 740px));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* Metric-adjusted fallbacks so the web-font swap barely moves the layout. */
@@ -178,7 +177,7 @@ button {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.025em;
-  line-height: 0.92;
+  line-height: 0.96;
 }
 
 @utility eyebrow {
@@ -200,11 +199,36 @@ button {
   padding-right: max(clamp(1.25rem, 4vw, 3.5rem), env(safe-area-inset-right));
 }
 
-/* SplitText line masks (GSAP adds these wrappers at runtime). */
-.split-line-mask {
+/* SplitText masks (GSAP adds these wrappers at runtime). Extra clip margin prevents serif descenders
+   like y/g/p/q and italic overhangs from slicing off during or after entrance. */
+.split-line-mask,
+.split-word-mask {
   overflow: clip;
-  overflow-clip-margin: 0.12em;
-  padding-bottom: 0.04em;
+  overflow-clip-margin: 0.22em;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue-bar {
+    animation: scroll-cue 2.2s var(--ease-out-expo) infinite;
+  }
 }
 
 /* Film grain: a printed, tactile depth on the flat ground. Pure CSS, no image request. */
@@ -275,47 +299,81 @@ button {
   overflow: hidden;
 }
 
-/* ---------- Off the clock ---------- */
-@keyframes stamp {
-  0% {
-    transform: scale(1.22);
-    opacity: 0.2;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes shutter {
-  from {
-    opacity: 0.5;
-  }
-  to {
-    opacity: 0;
-  }
-}
-.shutter {
-  pointer-events: none;
-  animation: shutter 380ms var(--ease-out-quart) both;
+/* The animation enables stacking only while every card fits below the nav. */
+[data-project-stack].is-stacked > [data-card-slot] {
+  position: sticky;
 }
 
-/* The viewfinder sketch draws itself as it scrolls into view (CSS view timeline, no JS). Browsers
-   without scroll-driven animations, and reduced-motion visitors, see the finished drawing. */
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
+/* ---------- Finale: the long way round ---------- */
+/* The globe sits right of the heading on wide screens and below it on tall ones (SVG user units). */
+.globe-fit {
+  transform-origin: 800px 450px;
+  transform: translate(250px, -20px);
+}
+@media (max-aspect-ratio: 1/1) {
+  .globe-fit {
+    transform: translate(0px, 150px) scale(0.78);
   }
 }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .draw-in > * {
-      stroke-dasharray: 1;
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 45%;
-    }
+/* Short phones need natural reading space for the portrait and introduction. */
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) {
+  [data-hero-stage] {
+    height: auto;
+    padding-top: 4.75rem;
+  }
+  [data-hero-portrait] {
+    position: relative;
+    inset: auto;
+    translate: none;
+    margin: 0 auto;
+    width: min(54vw, 12rem);
+  }
+  [data-hero-intro] {
+    height: auto;
+    padding-block: 1.25rem 2rem;
+  }
+  [data-j="stage"] [data-j="intro"] {
+    padding-top: 5rem;
+  }
+  [data-j="stage"] [data-j="intro"] h2 {
+    font-size: 2rem;
+  }
+  [data-j="stage"] [data-j="intro"] p {
+    font-size: 1rem;
+    line-height: 1.45;
+    margin-top: .75rem;
+  }
+}
+/* Ultrawide crops the sky (the scene is bottom-anchored), so the globe drops clear of the nav. */
+@media (min-aspect-ratio: 2/1) {
+  .globe-fit {
+    transform: translate(250px, 90px) scale(0.9);
+  }
+}
+
+/* Idle life, only while the scene is on screen (.is-live) and never under reduced motion. */
+@keyframes twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-0.9deg);
+  }
+  to {
+    transform: rotate(0.9deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-live .twinkle {
+    animation: twinkle 2.4s ease-in-out infinite alternate;
+  }
+  .is-live .sway {
+    animation: sway 5.5s ease-in-out infinite alternate;
   }
 }
 

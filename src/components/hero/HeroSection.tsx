@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { hero, person } from '../../data/site'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useReducedMotionSafe } from '../../hooks/useReducedMotionSafe'
 import { media } from '../../lib/media'
 import { loadMotion } from '../../motion/runtime'
@@ -42,7 +43,7 @@ function labelTransform(side: LabelSide, r: number) {
       return `translate(${off}, -50%)`
   }
 }
-const tone = (along: number) => (along < 0.4 ? 'text-cobalt-ink' : along > 0.75 ? 'text-gold-ink' : 'text-ink-3')
+const tone = (along: number) => (along < 0.4 ? 'text-cobalt-ink' : along > 0.72 ? 'text-gold-ink' : 'text-ink-2')
 
 const INTERACTIONS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'] as const
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -70,7 +71,8 @@ export function HeroSection() {
   // The fallback's second painting is fetched on first intent, never on load (keeps LCP lean).
   const [winkWanted, setWinkWanted] = useState(false)
   if (wink && !winkWanted) setWinkWanted(true)
-  const sequence = capable && !reduce && !failed
+  const shortScreen = useMediaQuery('(max-aspect-ratio: 1/1) and (max-height: 760px), (max-height: 540px)')
+  const sequence = capable && !reduce && !failed && !shortScreen
 
   // Scroll choreography: one timeline, scrubbed across the tall section.
   useEffect(() => {
@@ -170,13 +172,14 @@ export function HeroSection() {
       id="top"
       ref={sectionRef}
       aria-labelledby="hero-title"
-      className={`relative ${sequence ? 'h-[300svh] [@media(max-aspect-ratio:1/1)]:h-[250svh]' : ''}`}
+      className={`relative ${sequence ? 'h-[220svh] [@media(max-aspect-ratio:1/1)]:h-[185svh]' : ''}`}
     >
-      <div className={`${sequence ? 'sticky top-0' : 'relative'} h-svh min-h-[34rem] overflow-clip`}>
+      <div data-hero-stage className={`${sequence ? 'sticky top-0' : 'relative'} h-svh min-h-[34rem] overflow-clip`}>
         {sequence && <canvas ref={canvasRef} aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${live ? 'opacity-100' : 'opacity-0'}`} />}
 
         {/* Portrait box. Landscape: the right column. Portrait screens: centred above the copy. */}
         <div
+          data-hero-portrait
           ref={portraitRef}
           onPointerEnter={(e) => e.pointerType === 'mouse' && setWink(true)}
           onPointerLeave={() => setWink(false)}
@@ -191,7 +194,7 @@ export function HeroSection() {
                 sizes="(max-aspect-ratio: 1/1) 66vw, 40vw"
                 width={800}
                 height={800}
-                fetchPriority="low"
+                fetchPriority="high"
                 alt="Painted portrait of Atresh smiling, in a navy shirt, against a yellow brush stroke"
                 className={`h-full w-full object-contain transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,#000_76%,transparent_99%)] ${live ? 'opacity-0' : 'opacity-100'}`}
               />
@@ -213,7 +216,7 @@ export function HeroSection() {
         </div>
 
         {/* Copy. */}
-        <div className="container-x pointer-events-none relative flex h-full flex-col justify-center pt-16 [&>*]:pointer-events-auto [@media(max-aspect-ratio:1/1)]:justify-end [@media(max-aspect-ratio:1/1)]:pb-10">
+        <div data-hero-intro className="container-x pointer-events-none relative flex h-full flex-col justify-center pt-16 [&>*]:pointer-events-auto [@media(max-aspect-ratio:1/1)]:justify-end [@media(max-aspect-ratio:1/1)]:pb-10">
           <div className="max-w-[min(46rem,52%)] [@media(max-aspect-ratio:1/1)]:max-w-none">
             <p data-hero-copy className="rise eyebrow flex items-center gap-3 text-ink-2" style={{ '--d': '0s' } as CSSProperties}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
@@ -241,12 +244,12 @@ export function HeroSection() {
           <ul
             data-hero-copy
             aria-label="Credentials"
-            className="rise mt-12 hidden max-w-[min(46rem,52%)] grid-cols-2 gap-x-8 gap-y-2.5 border-t border-line pt-5 lg:grid [@media(max-height:820px)]:hidden"
+            className="rise mt-8 hidden max-w-[min(46rem,52%)] grid-cols-2 gap-x-8 gap-y-2 border-t border-line pt-4 lg:grid [@media(max-height:680px)]:hidden"
             style={{ '--d': '0.55s' } as CSSProperties}
           >
             {hero.credentials.map((c, i) => (
               <li key={c} className="flex items-baseline gap-2.5 text-sm text-ink-2">
-                <span className="font-mono text-[0.68rem] text-ink-3">0{i + 1}</span>
+                <span className="font-mono text-[0.68rem] text-ink-3 tabular-nums">0{i + 1}</span>
                 {c}
               </li>
             ))}
@@ -300,8 +303,11 @@ export function HeroSection() {
         )}
 
         {sequence && (
-          <div data-hero-cue aria-hidden="true" className="eyebrow absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-3 text-[0.62rem] text-ink-3 sm:flex lg:hidden xl:flex">
-            Scroll <span className="block h-px w-10 bg-line-strong" />
+          <div data-hero-cue aria-hidden="true" className="eyebrow absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-3 text-[0.62rem] text-ink-3 sm:flex">
+            <span>Scroll to explore</span>
+            <span className="relative block h-px w-12 overflow-hidden bg-line-strong">
+              <span className="scroll-cue-bar absolute inset-y-0 left-0 w-5 bg-gold" />
+            </span>
           </div>
         )}
       </div>

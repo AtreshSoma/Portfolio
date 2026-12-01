@@ -4,7 +4,6 @@ import { links, nav, person } from '../data/site'
 import { useActiveSection } from '../hooks/useActiveSection'
 import { useTheme } from '../theme/context'
 import { GitHubIcon, LinkedInIcon } from './ui/BrandIcons'
-import { loadMotion } from '../motion/runtime'
 
 const sectionIds = nav.flatMap((n) => [n.id, ...(n.also ?? [])])
 
@@ -14,7 +13,7 @@ export function Navbar() {
   const { toggle } = useTheme()
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  const menuButton = useRef<HTMLButtonElement>(null)
+  const menuDialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -24,31 +23,30 @@ export function Navbar() {
   }, [])
 
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        menuButton.current?.focus()
-      }
+    const dialog = menuDialog.current
+    if (!open || !dialog) return
+    dialog.showModal()
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false)
     }
-    document.addEventListener('keydown', onKey)
+    desktop.addEventListener('change', closeOnDesktop)
+    const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    // The smooth-scroll engine drives wheel scrolling itself, so pause it while the sheet is open.
-    loadMotion().then(({ lenis }) => lenis?.stop())
     return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-      loadMotion().then(({ lenis }) => lenis?.start())
+      desktop.removeEventListener('change', closeOnDesktop)
+      document.body.style.overflow = previousOverflow
+      dialog.close()
     }
   }, [open])
 
   const iconBtn =
-    'inline-flex size-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-200 hover:bg-ink/8 hover:text-ink'
+    'inline-flex size-11 items-center justify-center rounded-full text-ink-2 transition-[background-color,color,transform] duration-200 hover:bg-ink/8 hover:text-ink active:scale-95'
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 ${
-        scrolled ? 'border-b border-line bg-bg/75 backdrop-blur-md' : 'border-b border-transparent'
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-300 ${
+        scrolled ? 'border-b border-line bg-bg/80 backdrop-blur-md' : 'border-b border-transparent'
       }`}
     >
       <span data-progress aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-gradient-to-r from-cobalt to-gold" />
@@ -108,11 +106,11 @@ export function Navbar() {
             </a>
           )}
           <button
-            ref={menuButton}
             type="button"
             className={`${iconBtn} md:hidden`}
             aria-expanded={open}
             aria-controls="mobile-menu"
+            aria-haspopup="dialog"
             aria-label={open ? 'Close menu' : 'Open menu'}
             onClick={() => setOpen((o) => !o)}
           >
@@ -122,7 +120,15 @@ export function Navbar() {
       </nav>
 
       {open && (
-          <div id="mobile-menu" className="panel-in fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto overscroll-contain bg-bg md:hidden">
+          <dialog ref={menuDialog} id="mobile-menu" aria-label="Navigation menu"
+            onCancel={() => setOpen(false)}
+            className="panel-in fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-bg text-ink">
+            <div className="container-x flex h-16 items-center justify-between border-b border-line">
+              <span className="display text-[1.6rem]">Menu</span>
+              <button type="button" className={iconBtn} aria-label="Close menu" onClick={() => setOpen(false)}>
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </div>
             <ul className="container-x flex flex-col pt-6">
               {nav.map((item, i) => (
                 <li key={item.id} className="rise border-b border-line" style={{ animationDelay: `${i * 0.04}s` }}>
@@ -151,7 +157,7 @@ export function Navbar() {
                 </a>
               )}
             </div>
-          </div>
+          </dialog>
         )}
     </header>
   )

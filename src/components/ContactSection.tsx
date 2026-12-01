@@ -15,28 +15,35 @@ export function ContactSection() {
   ]
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden pt-24 pb-20 sm:pt-36">
+    <section id="contact" aria-labelledby="contact-title" className="relative overflow-hidden pt-16 pb-14 sm:pt-24 sm:pb-20">
       <div className="container-x">
-        <p className="eyebrow mb-6 flex items-center gap-3 text-ink-3">
+        <p className="eyebrow mb-5 flex items-center gap-3 text-ink-3">
           <span className="text-gold-ink">06</span>
           <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
           Contact
         </p>
-        <h2 id="contact-title" data-split="words" className="display max-w-[13ch] text-[clamp(3.4rem,10vw,10rem)] text-ink">
+        <h2 id="contact-title" data-split="words" className="display max-w-[14ch] text-[clamp(2.9rem,7.6vw,7.5rem)] text-ink">
           {words.join(' ')} <em className="text-gold-ink">{last}.</em>
         </h2>
 
-        <div className="mt-16 grid gap-12 lg:grid-cols-12">
+        <div className="mt-12 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="text-xl leading-relaxed text-ink-2">{contact.body}</p>
-            <div className="mt-8">
+            <p className="text-lg leading-relaxed text-ink-2 sm:text-xl">{contact.body}</p>
+            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Topics I am open to discussing">
+              {contact.topics.map((topic) => (
+                <li key={topic} className="rounded-full border border-line bg-bg-raised px-3 py-1 font-mono text-[0.68rem] text-ink-2">
+                  {topic}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7">
               <MagneticButton href={links.linkedin} external ariaLabel="Connect on LinkedIn (opens in a new tab)">
                 Connect on LinkedIn <ArrowUpRight className="size-4" aria-hidden="true" />
               </MagneticButton>
             </div>
           </div>
 
-          <ul className="border-t border-line lg:col-span-6 lg:col-start-7">
+          <ul className="self-start border-t border-line lg:col-span-6 lg:col-start-7">
             {channels.map(({ label, handle, href, Icon }) => (
               <li key={label} className="border-b border-line">
                 <a

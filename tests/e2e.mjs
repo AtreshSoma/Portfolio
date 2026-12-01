@@ -107,11 +107,33 @@ async function axe(page, label) {
     assert((await adf.getAttribute('aria-expanded')) === 'true', 'tile did not expand on click')
   })
 
-  await check('finale scene renders its illustration and four polaroids', async () => {
+  await check('finale scene renders its journey and four prints, and closes the page', async () => {
     await page.evaluate(() => document.getElementById('interests').scrollIntoView({ behavior: 'instant' }))
-    await page.waitForSelector('#interests svg[aria-label^="Illustrated landscape"]', { timeout: 4000 })
-    const snaps = await page.$$eval('#interests [data-snap]', (els) => els.length)
-    assert(snaps === 4, `expected 4 polaroids, got ${snaps}`)
+    await page.waitForSelector('#interests [data-j="globe"]', { timeout: 4000 })
+    const prints = await page.$$eval('#interests [data-print]', (els) => els.length)
+    assert(prints === 4, `expected 4 prints, got ${prints}`)
+    const closing = await page.textContent('#interests [data-j="close-b"]')
+    assert(closing?.includes('Thanks for coming along'), `closing line: ${closing}`)
+  })
+
+  await check('the Delhi–New York flight lands, reverses, and leads into the road and prints', async () => {
+    const advance = async (progress) => {
+      await page.locator('[data-j="stage"]').evaluate((stage, p) => {
+        const section = stage.parentElement
+        scrollTo({ top: scrollY + section.getBoundingClientRect().top + (section.offsetHeight - innerHeight) * p, behavior: 'instant' })
+      }, progress)
+    }
+    const route = page.locator('[data-j="route"]')
+    await advance(0.177)
+    await page.waitForFunction(() => Number(document.querySelector('[data-j="route"]').getAttribute('stroke-dashoffset')) < 0.005)
+    await advance(0.065)
+    await page.waitForFunction(() => Number(document.querySelector('[data-j="route"]').getAttribute('stroke-dashoffset')) > 0.6)
+    assert(Number(await route.getAttribute('stroke-dashoffset')) < 1, 'flight did not reverse along the arc')
+    await advance(0.75)
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-j="beam"]')).opacity) > 0.95)
+    await advance(1)
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-j="close-b"]')).opacity) > 0.99)
+    assert(await page.locator('[data-print]').evaluateAll(prints => prints.every(p => Number(getComputedStyle(p).opacity) > 0.99)), 'a final print is hidden')
   })
 
   await check('theme toggle switches and persists', async () => {
@@ -174,6 +196,13 @@ for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 9
     assert(overflow <= 0, `overflows by ${overflow}px`)
     assert(!errors.length, errors.join('\n'))
   })
+  if (w === 1024 || w === 1440) {
+    await check(`project cards contain their text and controls at ${w}px`, async () => {
+      const overflows = await page.locator('[data-stack-card] article').evaluateAll(cards =>
+        cards.filter(card => card.scrollHeight > card.clientHeight + 2).map(card => card.querySelector('h3').textContent))
+      assert(!overflows.length, `content extends beyond ${overflows.join(', ')}`)
+    })
+  }
   if (w < 768) {
     await check(`mobile menu opens, traps scroll and closes on Escape at ${w}px`, async () => {
       await page.click('button[aria-controls="mobile-menu"]')
@@ -183,6 +212,44 @@ for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 9
       await page.waitForSelector('#mobile-menu', { state: 'detached' })
     })
   }
+  if (w === 390) {
+    await check('mobile navigation contains keyboard focus and releases scroll on resize', async () => {
+      await page.getByRole('button', { name: 'Open menu' }).click()
+      await page.locator('#mobile-menu a').last().focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab')
+      assert(await page.evaluate(() => !!document.activeElement.closest('#mobile-menu')), 'focus escaped the menu')
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await page.waitForSelector('#mobile-menu', { state: 'detached' })
+      assert(await page.evaluate(() => !document.body.style.overflow), 'page is still locked')
+    })
+  }
+  await ctx.close()
+}
+
+// Touch focus precedes click on a phone. A first tap must reveal the tile and a second tap must close it.
+{
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  await page.goto(BASE, { waitUntil: 'networkidle' })
+  await check('short phone layouts separate the portrait, introduction, and flight map', async () => {
+    const portrait = await page.locator('[data-hero-portrait]').boundingBox()
+    const heading = await page.locator('[data-hero-copy]').first().boundingBox()
+    assert(portrait.y + portrait.height <= heading.y, 'portrait overlaps the hero introduction')
+    const intro = await page.locator('[data-j="intro"]').boundingBox()
+    const globe = await page.locator('[data-j="globe"] image').boundingBox()
+    assert(intro.y + intro.height < globe.y, 'introduction overlaps the globe')
+  })
+  await check('platform descriptions open on first tap and fit narrow screens', async () => {
+    const tile = page.locator('#platform button').first()
+    await tile.tap()
+    assert(await tile.getAttribute('aria-expanded') === 'true', 'first tap closed the tile')
+    await tile.tap()
+    assert(await tile.getAttribute('aria-expanded') === 'false', 'second tap did not close the tile')
+    const clipped = await page.locator('#platform button').evaluateAll(tiles => tiles.filter(tile =>
+      tile.querySelector('[id^="service-"]').offsetTop + tile.querySelector('[id^="service-"]').offsetHeight > tile.clientHeight + 2).length)
+    assert(!clipped, `${clipped} descriptions are clipped`)
+  })
   await ctx.close()
 }
 

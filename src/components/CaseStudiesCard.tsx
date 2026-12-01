@@ -50,15 +50,15 @@ function Diagram({ kind }: { kind: CaseStudy['diagram'] }) {
 
 export function CaseStudiesCard() {
   return (
-    <article aria-labelledby="case-studies-title" className="flex h-full flex-col rounded-[1.75rem] border border-line bg-bg-raised p-5 sm:p-8 lg:p-11">
+    <article aria-labelledby="case-studies-title" className="flex h-full flex-col rounded-[1.75rem] border border-line bg-bg-raised p-5 sm:p-7 lg:p-9">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <p className="eyebrow flex items-center gap-3 text-ink-3">
-            <span className="text-gold-ink">04</span>
+            <span className="text-gold-ink tabular-nums">04</span>
             <span aria-hidden="true" className="h-px w-6 bg-line-strong" />
             Enterprise engineering
           </p>
-          <h3 id="case-studies-title" className="display mt-5 text-[clamp(2.6rem,4.8vw,4.5rem)] text-ink">
+          <h3 id="case-studies-title" className="display mt-4 text-[clamp(2.4rem,4.4vw,4rem)] text-ink">
             Enterprise <em>case studies</em>
           </h3>
         </div>
@@ -66,24 +66,28 @@ export function CaseStudiesCard() {
           Anonymized enterprise work. Diagrams are illustrative; no proprietary screens, data or internal architecture are shown.
         </p>
       </div>
-      <ul className="mt-8 grid flex-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-6 grid flex-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {caseStudies.map((c) => (
-          <li key={c.id} className="flex flex-col bg-bg-raised p-5 sm:p-6">
+          <li key={c.id} className="flex flex-col bg-bg-raised p-5">
             <Diagram kind={c.diagram} />
-            <h4 className="mt-5 text-lg leading-snug font-medium text-ink">{c.title}</h4>
-            <dl className="mt-3 space-y-2 text-sm leading-relaxed">
+            <h4 className="mt-4 text-[1.02rem] leading-snug font-medium text-ink">{c.title}</h4>
+            <dl className="mt-3 space-y-2.5 text-[0.84rem] leading-relaxed">
               <div>
-                <dt className="sr-only">Problem</dt>
-                <dd className="text-ink-2">{c.problem}</dd>
+                <dt className="eyebrow text-[0.6rem] text-ink-3">Challenge</dt>
+                <dd className="mt-0.5 text-ink-2">{c.problem}</dd>
               </div>
-              <div className="flex gap-2 pt-1">
-                <dt className="eyebrow shrink-0 pt-0.5 text-[0.65rem] text-gold-ink">Result</dt>
-                <dd className="text-ink">{c.result}</dd>
+              <div>
+                <dt className="eyebrow text-[0.6rem] text-cobalt-ink">Approach</dt>
+                <dd className="mt-0.5 text-ink-2">{c.approach}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-[0.6rem] text-gold-ink">Outcome</dt>
+                <dd className="mt-0.5 text-ink">{c.result}</dd>
               </div>
             </dl>
             <ul className="mt-auto flex flex-wrap gap-1.5 pt-4" aria-label="Technology">
               {c.stack.map((s) => (
-                <li key={s} className="rounded-md bg-ink/6 px-2 py-1 font-mono text-[0.7rem] text-ink-2">
+                <li key={s} className="rounded-md border border-line bg-bg px-2 py-0.5 font-mono text-[0.68rem] text-ink-2">
                   {s}
                 </li>
               ))}

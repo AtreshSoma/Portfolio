@@ -30,20 +30,28 @@ export function MotionDirector() {
         document.documentElement.classList.add('motion-ok')
 
         // Headings vary by section so the page does not repeat one entrance: line rise (default),
-        // a word cascade, or a left-to-right clip wipe.
+        // a word cascade, or a left-to-right clip wipe. Once a masked reveal finishes, release
+        // overflow clipping so Instrument Serif descenders and italics stay razor-sharp.
+        const releaseMasks = (masks: Element[]) => {
+          masks.forEach((m) => {
+            ;(m as HTMLElement).style.overflow = 'visible'
+          })
+        }
         q<HTMLElement>('[data-split="words"]').forEach((el) => {
           SplitText.create(el, {
             type: 'words',
             mask: 'words',
+            wordsClass: 'split-word',
             autoSplit: true,
             onSplit: (self) =>
               gsap.from(self.words, {
                 yPercent: 100,
-                rotate: 4,
-                duration: 0.9,
+                rotate: 3,
+                duration: 0.85,
                 ease: 'power4.out',
-                stagger: 0.05,
-                scrollTrigger: { trigger: el, start: 'top 86%', once: true },
+                stagger: 0.045,
+                onComplete: () => releaseMasks(self.masks),
+                scrollTrigger: { trigger: el, start: 'top 88%', once: true },
               }),
           })
         })
@@ -51,7 +59,7 @@ export function MotionDirector() {
           gsap.fromTo(
             el,
             { clipPath: 'inset(0 100% 0 0)' },
-            { clipPath: 'inset(0 0% 0 0)', duration: 1.3, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 86%', once: true } },
+            { clipPath: 'inset(0 0% 0 0)', duration: 1.15, ease: 'expo.inOut', scrollTrigger: { trigger: el, start: 'top 88%', once: true } },
           )
         })
         q<HTMLElement>('[data-split=""], [data-split="lines"]').forEach((el) => {
@@ -63,10 +71,11 @@ export function MotionDirector() {
             onSplit: (self) =>
               gsap.from(self.lines, {
                 yPercent: 108,
-                duration: 1.05,
+                duration: 0.95,
                 ease: 'power4.out',
-                stagger: 0.09,
-                scrollTrigger: { trigger: el, start: 'top 86%', once: true },
+                stagger: 0.08,
+                onComplete: () => releaseMasks(self.masks),
+                scrollTrigger: { trigger: el, start: 'top 88%', once: true },
               }),
           })
         })
@@ -135,43 +144,27 @@ export function MotionDirector() {
           })
         })
 
-        // Platform table: tiles build column by column (stage order), a pulse runs the stage rail once.
+        // Platform table: tiles build column by column (stage order), a compositor-only pulse runs the rail once.
         q<HTMLElement>('[data-tiles]').forEach((group) => {
           const tiles = gsap.utils.toArray<HTMLElement>(group.querySelectorAll('[data-tile]'))
           gsap.from(tiles, {
-            y: 26,
+            y: 22,
             opacity: 0,
-            duration: 0.8,
+            duration: 0.72,
             ease: 'power3.out',
-            stagger: (_i: number, el: HTMLElement) => Number(el.dataset.col) * 0.07 + Number(el.dataset.row) * 0.045,
-            scrollTrigger: { trigger: group, start: 'top 80%', once: true },
+            stagger: (_i: number, el: HTMLElement) => Number(el.dataset.col) * 0.055 + Number(el.dataset.row) * 0.035,
+            scrollTrigger: { trigger: group, start: 'top 84%', once: true },
           })
-          const pulse = group.querySelector('[data-flow-pulse]')
+          const pulse = group.querySelector<HTMLElement>('[data-flow-pulse]')
           if (pulse)
             gsap
-              .timeline({ scrollTrigger: { trigger: group, start: 'top 80%', once: true } })
-              .fromTo(pulse, { left: '0%', opacity: 0 }, { left: '100%', opacity: 1, duration: 1.6, ease: 'power2.inOut' })
+              .timeline({ scrollTrigger: { trigger: group, start: 'top 84%', once: true } })
+              .fromTo(
+                pulse,
+                { x: 0, opacity: 0 },
+                { x: () => Math.max(0, (pulse.parentElement?.clientWidth ?? 0) - pulse.offsetWidth), opacity: 1, duration: 1.5, ease: 'power2.inOut' },
+              )
               .to(pulse, { opacity: 0, duration: 0.3 })
-        })
-
-        q<HTMLElement>('[data-count]').forEach((el) => {
-          const end = Number(el.dataset.count)
-          const obj = { v: 0 }
-          gsap.to(obj, {
-            v: end,
-            duration: 1.6,
-            ease: 'power3.out',
-            onUpdate: () => (el.textContent = String(Math.round(obj.v))),
-            scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-          })
-        })
-
-        q<HTMLElement>('[data-bar]').forEach((el) => {
-          gsap.fromTo(
-            el,
-            { scaleX: 1 },
-            { scaleX: Number(el.dataset.bar), duration: 1.5, ease: 'expo.out', delay: 0.15, scrollTrigger: { trigger: el, start: 'top 88%', once: true } },
-          )
         })
 
         q<HTMLElement>('[data-parallax]').forEach((el) => {
@@ -183,27 +176,47 @@ export function MotionDirector() {
         })
 
         ScrollTrigger.refresh()
+        return () => document.documentElement.classList.remove('motion-ok')
       })
 
-      // Must match the `stack` variant in index.css: cards only pin (and recede) on large screens.
-      mm.add('(prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 740px)', () => {
-        const q = <T extends Element>(sel: string) => gsap.utils.toArray<T>(sel)
-        // Card i scales back and dims while card i + 1 travels over it. The trigger is the next
-        // card's non-sticky marker, so measurements never see a stuck position.
-        const cards = q<HTMLElement>('[data-stack-card]')
-        const markers = q<HTMLElement>('[data-stack-marker]')
-        cards.forEach((card, i) => {
-          const next = markers[i + 1]
-          const veil = card.querySelector('[data-stack-veil]')
-          if (!next) return
-          const tl = gsap.timeline({
-            scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 15%', scrub: true, invalidateOnRefresh: true },
+      mm.add('(prefers-reduced-motion: no-preference) and (min-width: 1024px)', () => {
+        const stack = document.querySelector<HTMLElement>('[data-project-stack]')
+        if (!stack) return
+        const cards = Array.from(stack.querySelectorAll<HTMLElement>('[data-stack-card]'))
+        const markers = stack.querySelectorAll<HTMLElement>('[data-stack-marker]')
+        let animation: ReturnType<typeof gsap.context> | undefined
+        const measure = () => {
+          const fits = cards.every(card => {
+            const inset = parseFloat(getComputedStyle(card.parentElement!).top)
+            return card.offsetHeight + inset + 16 <= window.innerHeight
           })
-          tl.to(card, { scale: 0.94, ease: 'none' }, 0)
-          if (veil) tl.to(veil, { opacity: 0.62, ease: 'none' }, 0.3)
-        })
-
-        ScrollTrigger.refresh()
+          if (fits === Boolean(animation)) return
+          stack.classList.toggle('is-stacked', fits)
+          if (fits) {
+            animation = gsap.context(() => {
+              cards.slice(0, -1).forEach((card, i) => {
+                const tl = gsap.timeline({
+                  scrollTrigger: { trigger: markers[i + 1], start: 'top bottom', end: 'top 15%', scrub: true, invalidateOnRefresh: true },
+                })
+                tl.to(card, { scale: 0.94, ease: 'none' }, 0)
+                tl.to(card.querySelector('[data-stack-veil]'), { opacity: 0.62, ease: 'none' }, 0.3)
+              })
+            }, stack)
+          } else {
+            animation?.revert()
+            animation = undefined
+          }
+          ScrollTrigger.refresh()
+        }
+        const observer = new ResizeObserver(measure)
+        cards.forEach(card => observer.observe(card))
+        window.addEventListener('resize', measure)
+        return () => {
+          observer.disconnect()
+          window.removeEventListener('resize', measure)
+          animation?.revert()
+          stack.classList.remove('is-stacked')
+        }
       })
       revert = () => {
         mm.revert()

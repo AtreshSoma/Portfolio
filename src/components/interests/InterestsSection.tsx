@@ -1,37 +1,35 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
+import { finale, frames } from '../../data/interests'
 import { useHydrated } from '../../hooks/useHydrated'
 import { useReducedMotionSafe } from '../../hooks/useReducedMotionSafe'
 import { loadMotion } from '../../motion/runtime'
-import { Polaroid, type Snap } from './Polaroid'
+import { FlightGlobe } from './FlightGlobe'
+import { CAR, TRAVEL } from './geometry'
+import { Print } from './Print'
+import { Scene } from './Scene'
 
-// Ends with the banner fully in frame, so the last image of the page is the thank-you.
-const PLANE_PATH = 'M-300 600 C 220 540, 640 548, 920 566 S 1240 540, 1330 530'
-// Phones crop the scene's sides, so the flight ends nearer the centre there.
-const PLANE_PATH_PORTRAIT = 'M200 640 C 420 590, 640 600, 820 590 S 960 560, 1010 548'
-const ROAD_PATH = 'M-60 812 C 180 780, 300 736, 520 748 S 900 816, 1120 784 S 1420 730, 1680 752'
-const SNAPS: { snap: Snap; caption: string; at: number; tilt: number }[] = [
-  { snap: 'mountains', caption: 'Mountains', at: 0.2, tilt: -6 },
-  { snap: 'coast', caption: 'Coastlines', at: 0.38, tilt: 4 },
-  { snap: 'golden', caption: 'Golden hour', at: 0.56, tilt: -3 },
-  { snap: 'city', caption: 'City lights', at: 0.74, tilt: 6 },
-]
-// Deterministic star field (no randomness: the prerender and the client must match).
-const STARS = Array.from({ length: 44 }, (_, i) => ({ x: (i * 397) % 1600, y: 200 + ((i * 211) % 240), r: i % 5 === 0 ? 2.4 : 1.3 }))
-const INK = '#1b1a17'
+/** Resting tilt of each print in the final spread, and its tilt on the pile while travelling. */
+const TILTS = [-5, 3, -2.5, 4.5]
+const PILE_TILTS = [-9, 6, -4, 10]
+/** Shutter positions along the scroll timeline. */
+const SHOTS = [0.43, 0.55, 0.67, 0.79]
+const LIGHT = '#f2ede4'
+const GOLD = '#e9b44c'
 
 /**
- * The finale: one storybook scene that closes the page. Scroll drives the day: a bright morning
- * turns to golden hour and then dusk, the sun sets behind the mountains, a balloon rises, a car
- * winds along the road, the camera snaps four polaroids, the city lights up and a plane tows a
- * thank-you banner across the sky. Fully scroll-linked (nothing autoplays) and reversible.
- * Prerendered HTML, no-JS and reduced motion show a still golden-hour postcard.
+ * The finale, "the long way round". One sticky scene, scrubbed by scroll and fully reversible:
+ *
+ *   exploration   a small plane crosses an illustrated globe from Delhi to New York
+ *   descent       the globe fades into the golden-hour road scene
+ *   road trip     parallax layers carry a car from golden hour, through sunset and blue hour, into night
+ *   photography   a viewfinder frames four moments; each shutter press leaves a print on the pile
+ *   memories      the car drives on, the prints spread out, and the page closes on a gold dot
+ *
+ * The scene starts and ends on the page's own background, so it reads as the page's last scene, not
+ * a widget. Prerendered HTML, no-JS and reduced motion get a still postcard with the same prints.
  */
 export function InterestsSection() {
   const outer = useRef<HTMLDivElement>(null)
-  const plane = useRef<SVGGElement>(null)
-  const car = useRef<SVGGElement>(null)
-  const planePath = useRef<SVGPathElement>(null)
-  const roadPath = useRef<SVGPathElement>(null)
   const reduce = useReducedMotionSafe()
   const hydrated = useHydrated()
   const scrub = hydrated && !reduce
@@ -40,238 +38,314 @@ export function InterestsSection() {
     if (!scrub || !outer.current) return
     let ctx: { revert: () => void } | undefined
     let cancelled = false
-    loadMotion().then(({ gsap }) => {
-      if (cancelled || !outer.current) return
-      const pp = planePath.current!
-      const rp = roadPath.current!
-      const box = pp.ownerSVGElement?.getBoundingClientRect()
-      if (box && box.height > box.width) pp.setAttribute('d', PLANE_PATH_PORTRAIT)
-      const pLen = pp.getTotalLength()
-      const rLen = rp.getTotalLength()
-      const follow = (el: SVGGElement | null, path: SVGPathElement, len: number, t: number) => {
-        const a = path.getPointAtLength(t * len)
-        const b = path.getPointAtLength(Math.min(len, t * len + 2))
-        el?.setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(1)})`)
+
+    loadMotion().then(({ gsap, ScrollTrigger }) => {
+      const root = outer.current
+      if (cancelled || !root) return
+      const one = <T extends Element>(sel: string) => root.querySelector<T>(`[data-j="${sel}"]`)!
+      const all = <T extends Element>(sel: string) => Array.from(root.querySelectorAll<T>(`[data-j="${sel}"]`))
+
+      const el = {
+        route: one<SVGPathElement>('route'),
+        plane: one('plane'),
+        clouds: one('clouds'),
+        far: one('far'),
+        mid: one('mid'),
+        midLights: one('mid-lights'),
+        near: one('near'),
+        fg: one('fg'),
+        car: one('car'),
+        beam: one('beam'),
+        spokes: all('spoke'),
       }
+      const flightLength = el.route.getTotalLength()
+      const stage = one<HTMLElement>('stage')
+      const vfBox = one<HTMLElement>('vf-box')
+      const slots = Array.from(root.querySelectorAll<HTMLElement>('[data-slot]'))
+      const prints = Array.from(root.querySelectorAll<HTMLElement>('[data-print]'))
+      const portrait = () => window.matchMedia('(max-aspect-ratio: 1/1)').matches
+
+      // ---- Per-frame drawing: globe projection and parallax, written straight to attributes ----
+      const s = { t: 0, u: 0, carX: -220 }
+      const last = { t: NaN, u: NaN, carX: NaN }
+      const render = () => {
+        if (s.t !== last.t) {
+          const distance = s.t * flightLength
+          const head = el.route.getPointAtLength(distance)
+          const a = el.route.getPointAtLength(Math.max(0, distance - 1))
+          const b = el.route.getPointAtLength(Math.min(flightLength, distance + 1))
+          const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI
+          el.route.setAttribute('stroke-dashoffset', String(1 - s.t))
+          el.plane.setAttribute('transform', `translate(${head.x} ${head.y}) rotate(${angle})`)
+          last.t = s.t
+        }
+        if (s.u !== last.u) {
+          const shift = (k: keyof typeof TRAVEL) => `translate(${(-TRAVEL[k] * s.u).toFixed(1)} 0)`
+          el.clouds.setAttribute('transform', shift('clouds'))
+          el.far.setAttribute('transform', shift('far'))
+          el.mid.setAttribute('transform', shift('mid'))
+          el.midLights.setAttribute('transform', shift('mid'))
+          el.near.setAttribute('transform', shift('near'))
+          el.fg.setAttribute('transform', shift('fg'))
+          const turn = ((TRAVEL.fg * s.u) / (2 * Math.PI * CAR.wheel)) * 360
+          el.spokes.forEach((sp) => sp.setAttribute('transform', `rotate(${turn.toFixed(1)})`))
+        }
+        if (s.u !== last.u || s.carX !== last.carX) {
+          const car = `translate(${s.carX.toFixed(1)} ${(CAR.y + Math.sin(s.u * 140) * 0.9).toFixed(2)})`
+          el.car.setAttribute('transform', car)
+          el.beam.setAttribute('transform', car)
+          last.u = s.u
+          last.carX = s.carX
+        }
+      }
+
+      // ---- Measured positions for the prints (re-read on every refresh, so resizes stay true) ----
+      const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+      const toViewfinder = (i: number) => {
+        const slot = slots[i].getBoundingClientRect()
+        const vf = vfBox.getBoundingClientRect()
+        const [a, b] = [centre(slot), centre(vf)]
+        // The photo is ~89% of the card's width: scale the card so the photo fills the frame.
+        return { x: b.x - a.x, y: b.y - a.y, scale: vf.width / (slot.width * 0.89) }
+      }
+      const toPile = (i: number) => {
+        const slot = slots[i].getBoundingClientRect()
+        const st = stage.getBoundingClientRect()
+        const w = Math.min(132, Math.max(78, st.width * 0.085))
+        const x = st.right - w * 0.62 - Math.max(20, st.width * 0.045) + i * 4
+        // Wide screens: bottom right, clear of the left-hand captions. Tall screens: top right, above
+        // the viewfinder, since the captions move to the right of the road there.
+        const y = portrait() ? st.top + st.height * 0.17 + i * 3 : st.bottom - w * 0.8 - Math.max(30, st.height * 0.09) - i * 3
+        const a = centre(slot)
+        return { x: x - a.x, y: y - a.y, scale: w / slot.width }
+      }
+
       ctx = gsap.context(() => {
-        const s = { plane: 0, car: 0 }
         const tl = gsap.timeline({
           defaults: { ease: 'none' },
-          scrollTrigger: { trigger: outer.current, start: 'top top', end: 'bottom bottom', scrub: 1 },
+          onUpdate: render,
+          scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
         })
-        tl.fromTo('[data-f="gold"]', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.2)
-          .fromTo('[data-f="dusk"]', { opacity: 0 }, { opacity: 1, duration: 0.32 }, 0.58)
-          .fromTo('[data-f="sun"]', { y: -40 }, { y: 400, duration: 0.85 }, 0)
-          .fromTo('[data-f="stars"]', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.75)
-          .fromTo('[data-f="moon"]', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.25 }, 0.72)
-          .fromTo('[data-f="lights"]', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.68)
-          .fromTo('[data-f="cloud-a"]', { x: 120 }, { x: -260, duration: 1 }, 0)
-          .fromTo('[data-f="cloud-b"]', { x: 60 }, { x: -140, duration: 1 }, 0)
-          .fromTo('[data-f="far"]', { x: 20 }, { x: -30, duration: 1 }, 0)
-          .fromTo('[data-f="near"]', { x: 40 }, { x: -60, duration: 1 }, 0)
-          .fromTo('[data-f="balloon"]', { x: 0, y: 200 }, { x: 70, y: -110, duration: 1 }, 0)
-          .fromTo('[data-f="birds"]', { x: -200, y: 30 }, { x: 260, y: -20, duration: 1 }, 0)
-          .fromTo(s, { car: 0.02 }, { car: 0.96, duration: 1, onUpdate: () => follow(car.current, rp, rLen, s.car) }, 0)
-          .fromTo(s, { plane: 0 }, { plane: 1, duration: 0.38, ease: 'power1.out', onUpdate: () => follow(plane.current, pp, pLen, s.plane) }, 0.56)
-        SNAPS.forEach((sn, i) => {
-          tl.fromTo(`[data-snap="${i}"]`, { opacity: 0, y: -30, scale: 0.85, rotate: sn.tilt * -3 }, { opacity: 1, y: 0, scale: 1, rotate: sn.tilt, duration: 0.07, ease: 'back.out(1.8)' }, sn.at)
-            .to('[data-f="flash"]', { opacity: 1, duration: 0.01 }, sn.at - 0.012)
-            .to('[data-f="flash"]', { opacity: 0, duration: 0.02 }, sn.at)
+        // Pause the idle loops (twinkle, sway) whenever the scene is off screen.
+        ScrollTrigger.create({ trigger: root, start: 'top bottom', end: 'bottom top', toggleClass: { targets: root, className: 'is-live' } })
+
+        const sel = (k: string) => `[data-j="${k}"]`
+
+        // 1 · Exploration ------------------------------------------------------------------------
+        tl.to(sel('intro'), { opacity: 0, y: -32, duration: 0.07 }, 0.15)
+          .set(sel('beat-0'), { opacity: 1 }, 0)
+          .to(sel('beat-0'), { opacity: 0, y: -10, duration: 0.03 }, 0.165)
+
+        // Hold the arrival briefly, then dissolve into the road scene.
+        tl.fromTo(sel('globe'), { opacity: 1 }, { opacity: 0, duration: 0.055 }, 0.185)
+          .fromTo(sel('sky'), { opacity: 0 }, { opacity: 1, duration: 0.09 }, 0.195)
+          .fromTo(sel('land'), { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.215)
+          .fromTo(sel('rise-far'), { y: 280 }, { y: 0, duration: 0.09, ease: 'power2.out' }, 0.215)
+          .fromTo(sel('rise-mid'), { y: 360 }, { y: 0, duration: 0.09, ease: 'power2.out' }, 0.225)
+          .fromTo(sel('rise-near'), { y: 400 }, { y: 0, duration: 0.085, ease: 'power2.out' }, 0.235)
+          .fromTo(sel('rise-fg'), { y: 320 }, { y: 0, duration: 0.075, ease: 'power2.out' }, 0.245)
+
+        // 3 · Road trip: one day's light, golden hour to night -----------------------------------
+        tl.fromTo(s, { u: 0 }, { u: 1, duration: 0.6 }, 0.26)
+          .fromTo(s, { carX: -220 }, { carX: CAR.x, duration: 0.07, ease: 'power2.out' }, 0.25)
+          .to(s, { carX: 1900, duration: 0.08, ease: 'power2.in' }, 0.8)
+          .fromTo(sel('sun'), { y: -10 }, { y: 380, duration: 0.42 }, 0.22)
+          .fromTo(sel('sky-sunset'), { opacity: 0 }, { opacity: 1, duration: 0.09 }, 0.47)
+          .fromTo(sel('sky-dusk'), { opacity: 0 }, { opacity: 1, duration: 0.09 }, 0.6)
+          .fromTo(sel('sky-night'), { opacity: 0 }, { opacity: 1, duration: 0.09 }, 0.71)
+          .fromTo(sel('tint'), { opacity: 0 }, { opacity: 0.58, duration: 0.28 }, 0.54)
+          .fromTo(sel('beam'), { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.62)
+          .fromTo(sel('windows'), { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.66)
+          .fromTo(sel('stars'), { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.72)
+          .fromTo(sel('moon'), { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.76)
+          .fromTo(sel('clouds'), { opacity: 0.2 }, { opacity: 0.06, duration: 0.1 }, 0.7)
+          .fromTo(sel('beat-1'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.03 }, 0.3)
+          .to(sel('beat-1'), { opacity: 0, y: -10, duration: 0.025 }, 0.375)
+          .fromTo(sel('beat-2'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.03 }, 0.405)
+          .to(sel('beat-2'), { opacity: 0, y: -10, duration: 0.03 }, 0.79)
+
+        // 4 · Photography: focus, shutter, flash, and the print drops onto the pile ---------------
+        tl.fromTo(sel('vf'), { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.03, ease: 'power2.out' }, 0.37).to(sel('vf'), { opacity: 0, scale: 1.02, duration: 0.03 }, 0.81)
+        const reads = all<HTMLElement>('vf-read')
+        const counts = all<HTMLElement>('vf-count')
+        SHOTS.forEach((c, i) => {
+          const first = i === 0
+          tl.fromTo([reads[i], counts[i]], { opacity: 0 }, { opacity: 1, duration: 0.012, immediateRender: first }, c - 0.055)
+          if (i < SHOTS.length - 1) tl.to([reads[i], counts[i]], { opacity: 0, duration: 0.01 }, SHOTS[i + 1] - 0.062)
+          tl.fromTo(sel('vf-frame'), { scale: 1.07 }, { scale: 1, duration: 0.04, ease: 'power3.out', immediateRender: first }, c - 0.05)
+            .fromTo(sel('vf-focus-gold'), { opacity: 0 }, { opacity: 1, duration: 0.006, immediateRender: first }, c - 0.012)
+            .to(sel('vf-focus-gold'), { opacity: 0, duration: 0.015 }, c + 0.014)
+            .to([sel('vf-shut-t'), sel('vf-shut-b')], { scaleY: 1, duration: 0.005, ease: 'power2.in' }, c - 0.004)
+            .to([sel('vf-shut-t'), sel('vf-shut-b')], { scaleY: 0, duration: 0.012, ease: 'power2.out' }, c + 0.002)
+            .to(sel('vf-flash'), { opacity: 0.85, duration: 0.003 }, c + 0.001)
+            .to(sel('vf-flash'), { opacity: 0, duration: 0.025, ease: 'power2.out' }, c + 0.004)
+            .fromTo(
+              prints[i],
+              { x: () => toViewfinder(i).x, y: () => toViewfinder(i).y, scale: () => toViewfinder(i).scale, rotate: 0, opacity: 0, filter: 'brightness(1.8) saturate(0.2)' },
+              { x: () => toViewfinder(i).x, y: () => toViewfinder(i).y, scale: () => toViewfinder(i).scale, rotate: 0, opacity: 1, duration: 0.008 },
+              c + 0.004,
+            )
+            .to(prints[i], { filter: 'brightness(1) saturate(1)', duration: 0.03 }, c + 0.012)
+            .to(prints[i], { x: () => toPile(i).x, y: () => toPile(i).y, scale: () => toPile(i).scale, rotate: PILE_TILTS[i], duration: 0.045, ease: 'power2.inOut' }, c + 0.03)
         })
-        tl.to({}, { duration: 0.05 }, 1)
-        // Start positions (onUpdate has not run yet before each tween begins).
-        follow(plane.current, pp, pLen, 0)
-        follow(car.current, rp, rLen, 0.02)
-      }, outer)
+
+        // 5 · Memories and the close ---------------------------------------------------------------
+        tl.fromTo(sel('veil'), { opacity: 0 }, { opacity: 1, duration: 0.07 }, 0.83)
+        prints.forEach((p, i) => tl.to(p, { x: 0, y: 0, scale: 1, rotate: TILTS[i], duration: 0.06, ease: 'power3.out' }, 0.845 + i * 0.012))
+        tl.fromTo(sel('close-a'), { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.04, ease: 'power3.out' }, 0.9)
+          .fromTo(sel('close-b'), { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.04, ease: 'power3.out' }, 0.92)
+          .fromTo(sel('close-line'), { scaleX: 0 }, { scaleX: 1, duration: 0.035, ease: 'power2.inOut' }, 0.935)
+          .fromTo(sel('close-dot'), { scale: 0 }, { scale: 1, duration: 0.02, ease: 'power3.out' }, 0.965)
+          .fromTo(sel('fade'), { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.96)
+
+        tl.fromTo(s, { t: 0 }, { t: 1, duration: 0.15, ease: 'sine.inOut' }, 0.01)
+        render()
+      }, root)
     })
+
     return () => {
       cancelled = true
       ctx?.revert()
     }
   }, [scrub])
 
+  const intro = (
+    <div className={scrub ? 'container-x absolute inset-x-0 top-0 z-10 pt-[max(6.5rem,15svh)]' : 'container-x pt-20 pb-10'} data-j="intro">
+      <p className="eyebrow mb-4 flex items-center gap-3 text-ink-3 [@media(max-aspect-ratio:1/1)_and_(max-height:760px)]:hidden">
+        <span className="text-gold-ink">07</span>
+        <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+        Off the clock
+      </p>
+      <h2 id="interests-title" className="display max-w-[16ch] text-[clamp(2.4rem,5vw,4.5rem)] text-ink">
+        {finale.heading} <em className="text-gold-ink">{finale.emphasis}</em>
+      </h2>
+      <p className="mt-4 max-w-[34ch] text-lg leading-relaxed text-ink-2">{finale.body}</p>
+    </div>
+  )
+
   return (
-    <section id="interests" aria-labelledby="interests-title" className="pt-10">
-      <div ref={outer} className={scrub ? 'relative h-[280svh] [@media(max-aspect-ratio:1/1)]:h-[220svh]' : 'relative'}>
-        <div className={`${scrub ? 'sticky top-0 h-svh' : ''} flex flex-col pt-24 pb-6`}>
-          <div className="container-x">
-            <p className="eyebrow text-ink-3">Off the clock</p>
-            <h2 id="interests-title" className="display mt-3 max-w-[24ch] text-[clamp(2rem,4vw,3.6rem)] text-ink">
-              When I log off, I go <em className="text-gold-ink">looking for the light.</em>
-            </h2>
-            <p className="mt-3 max-w-xl text-ink-2">Travel and photography: new places, good light, and the patience to wait for the right frame.</p>
-          </div>
+    <section id="interests" aria-labelledby="interests-title">
+      <p className="sr-only">
+        An illustrated journey closes the page: a flight travels from Delhi, India, to New York in the United States, a white 2023 Acura RDX drives from golden hour into night, and a camera captures four scenes of
+        mountains, a coastline, an open road and city lights.
+      </p>
+      <div ref={outer} className={scrub ? 'relative h-[280svh] [@media(max-aspect-ratio:1/1)]:h-[230svh]' : 'relative'}>
+        {!scrub && <>
+          {intro}
+          <figure className="mx-auto mb-12 w-[min(82vw,26rem)] text-center">
+            <svg viewBox="-220 -220 440 440" role="img" aria-label="Illustrated globe with a flight from Delhi, India, to New York, USA">
+              <FlightGlobe still />
+            </svg>
+            <figcaption className="mt-3 text-sm text-ink-2">Delhi, India → New York, USA</figcaption>
+          </figure>
+        </>}
+        <div
+          data-j="stage"
+          className={scrub ? 'sticky top-0 h-svh overflow-hidden' : 'relative h-[min(92svh,56rem)] min-h-[38rem] overflow-hidden'}
+        >
+          <Scene />
+          {!scrub && <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[24%] bg-linear-to-b from-bg to-transparent" />}
+          {scrub && intro}
 
-          <div className="container-x mt-6 min-h-0 flex-1">
-            <div className="relative h-full min-h-[22rem] overflow-hidden rounded-[1.75rem] border border-line">
-              <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" role="img" aria-label="Illustrated landscape: a day turning to dusk over mountains, hills and a city, with a balloon, a car on a winding road and a plane towing a thank-you banner">
-                <defs>
-                  <linearGradient id="f-day" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#6fbfff" />
-                    <stop offset="1" stopColor="#d6efff" />
-                  </linearGradient>
-                  <linearGradient id="f-gold" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#ff8f63" />
-                    <stop offset="0.6" stopColor="#ffc075" />
-                    <stop offset="1" stopColor="#ffe3a3" />
-                  </linearGradient>
-                  <linearGradient id="f-dusk" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#131c45" />
-                    <stop offset="0.55" stopColor="#2c3c7c" />
-                    <stop offset="1" stopColor="#e06f58" />
-                  </linearGradient>
-                  <radialGradient id="f-sun" cx="50%" cy="50%" r="50%">
-                    <stop offset="0" stopColor="#fff4c2" />
-                    <stop offset="0.5" stopColor="#ffd34d" />
-                    <stop offset="1" stopColor="#ffd34d" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
-
-                {/* Sky: day, golden hour, dusk. Golden hour is the static default. */}
-                <rect width="1600" height="900" fill="url(#f-day)" />
-                <rect data-f="gold" width="1600" height="900" fill="url(#f-gold)" />
-                <rect data-f="dusk" width="1600" height="900" fill="url(#f-dusk)" opacity="0" />
-                <g data-f="stars" opacity="0" fill="#fff">
-                  {STARS.map((st, i) => (
-                    <circle key={i} cx={st.x} cy={st.y} r={st.r} />
+          {scrub && (
+            <>
+              {/* One quiet line per chapter, low in the frame. On tall screens the car holds the left of
+                  the road, so the line moves to the right. */}
+              <div aria-hidden="true" className="container-x pointer-events-none absolute inset-x-0 bottom-[7svh] z-10 h-12">
+                <div className="relative h-full">
+                  {finale.beats.map((b, i) => (
+                    <p
+                      key={b}
+                      data-j={`beat-${i}`}
+                      className="display absolute inset-x-0 flex items-center gap-4 text-[clamp(1.4rem,2.4vw,2.2rem)] italic opacity-0 [@media(max-aspect-ratio:1/1)]:justify-end"
+                      style={{ color: i === 0 ? 'var(--ink)' : LIGHT }}
+                    >
+                      <span className="h-px w-8 bg-current opacity-60" />
+                      {b}
+                    </p>
                   ))}
-                </g>
-                <g data-f="moon" opacity="0">
-                  <circle cx="250" cy="330" r="30" fill="#fff3c4" />
-                  <circle cx="264" cy="321" r="26" fill="#22306a" />
-                </g>
-
-                <g data-f="sun" style={{ transform: 'translateY(180px)' }}>
-                  <circle cx="1010" cy="300" r="150" fill="url(#f-sun)" />
-                  <circle cx="1010" cy="300" r="66" fill="#ffd34d" stroke="#ffb72e" strokeWidth="4" />
-                </g>
-
-                <g data-f="cloud-b" fill="#fff" opacity="0.9">
-                  <g transform="translate(1180 330)">
-                    <circle cx="0" cy="0" r="30" /><circle cx="36" cy="-12" r="38" /><circle cx="78" cy="2" r="28" /><rect x="-10" y="0" width="100" height="28" rx="14" />
-                  </g>
-                  <g transform="translate(80 400) scale(0.8)">
-                    <circle cx="0" cy="0" r="30" /><circle cx="36" cy="-12" r="38" /><circle cx="78" cy="2" r="28" /><rect x="-10" y="0" width="100" height="28" rx="14" />
-                  </g>
-                </g>
-
-                <g data-f="birds" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" style={{ transform: 'translate(60px, 0px)' }}>
-                  <path d="M640 380 q12 -12 24 0 q12 -12 24 0" />
-                  <path d="M700 410 q9 -9 18 0 q9 -9 18 0" />
-                  <path d="M610 425 q8 -8 16 0 q8 -8 16 0" />
-                </g>
-
-                {/* Far mountains with snow caps */}
-                <g data-f="far">
-                  <path d="M-60 560 L170 360 L300 470 L470 290 L630 470 L770 350 L920 500 L1060 330 L1220 480 L1360 370 L1520 470 L1700 400 V900 H-60Z" fill="#5b7bd6" />
-                  <path d="M436 326 L470 290 L504 326 L486 320 L470 334 L454 320Z M1026 366 L1060 330 L1094 366 L1076 360 L1060 374 L1044 360Z M138 388 L170 360 L202 388 L186 384 L170 396 L154 384Z M1330 396 L1360 370 L1390 396 L1374 392 L1360 404 L1346 392Z" fill="#fff" />
-                </g>
-
-                {/* Hot-air balloon */}
-                <g data-f="balloon" style={{ transform: 'translate(40px, 30px)' }}>
-                  <g transform="translate(400 470)" stroke={INK} strokeWidth="2.5">
-                    <path d="M0 -70 C46 -70 62 -30 46 4 C34 26 14 34 10 46 H-10 C-14 34 -34 26 -46 4 C-62 -30 -46 -70 0 -70Z" fill="#ff7a59" />
-                    <path d="M0 -70 C18 -60 20 10 10 46 H-10 C-20 10 -18 -60 0 -70Z" fill="#ffd34d" />
-                    <line x1="-10" y1="46" x2="-8" y2="62" /><line x1="10" y1="46" x2="8" y2="62" />
-                    <rect x="-12" y="62" width="24" height="16" rx="3" fill="#a36a35" />
-                  </g>
-                </g>
-
-                {/* Near mountains */}
-                <g data-f="near">
-                  <path d="M-80 650 L200 480 L380 600 L570 460 L780 620 L960 510 L1140 630 L1320 530 L1480 620 L1700 560 V900 H-80Z" fill="#2f9e8f" />
-                </g>
-
-                {/* City on the right; its windows light up at dusk */}
-                <g>
-                  {[[960, 572, 46], [1012, 532, 40], [1058, 600, 34], [1098, 512, 52], [1156, 572, 40], [1202, 542, 46], [1254, 600, 50]].map(([x, y, w]) => (
-                    <g key={x}>
-                      <rect x={x} y={y} width={w} height={720 - y} fill="#2c3e7a" stroke={INK} strokeWidth="2" />
-                      <g data-f="lights" opacity="0" fill="#ffd36b">
-                        {Array.from({ length: Math.floor((700 - y) / 22) }, (_, r) =>
-                          [0, 1].map((c) => <rect key={`${r}-${c}`} x={x + 8 + c * (w / 2 - 4)} y={y + 12 + r * 22} width="8" height="9" opacity={(r + c + x) % 3 ? 1 : 0.35} />),
-                        )}
-                      </g>
-                    </g>
-                  ))}
-                </g>
-
-                {/* Hills, trees and the road */}
-                <path d="M-40 704 C200 640 420 652 620 690 S1000 660 1220 690 S1500 650 1660 672 V900 H-40Z" fill="#7fd39a" />
-                {[[120, 690], [228, 674], [560, 682], [690, 690], [1420, 676], [1520, 668]].map(([x, y]) => (
-                  <g key={x} stroke={INK} strokeWidth="2.5">
-                    <rect x={x - 4} y={y - 6} width="8" height="26" fill="#8a5a2b" />
-                    <circle cx={x} cy={y - 24} r="24" fill="#3fa66a" />
-                  </g>
-                ))}
-                <path d="M-40 790 C250 736 520 762 780 792 S1220 744 1660 772 V900 H-40Z" fill="#4bb877" />
-                <path ref={roadPath} d={ROAD_PATH} fill="none" stroke="#3b3d4a" strokeWidth="38" strokeLinecap="round" />
-                <path d={ROAD_PATH} fill="none" stroke="#fff6dc" strokeWidth="3" strokeDasharray="20 16" />
-                {[[300, 860], [690, 870], [1020, 856], [1400, 866]].map(([x, y], i) => (
-                  <g key={x}>
-                    <circle cx={x} cy={y} r="7" fill={['#ff7a59', '#ffd34d', '#fff', '#ff9ec2'][i]} stroke={INK} strokeWidth="2" />
-                    <circle cx={x + 18} cy={y + 6} r="5" fill={['#ffd34d', '#ff7a59', '#ff9ec2', '#fff'][i]} stroke={INK} strokeWidth="2" />
-                  </g>
-                ))}
-
-                {/* Car on the road */}
-                <g ref={car} transform="translate(780 790) rotate(4)">
-                  <g transform="translate(-34 -40)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round">
-                    <path d="M4 26 C4 18 10 16 16 16 L22 4 H48 L58 16 C66 16 68 20 68 26 V32 H4Z" fill="#ffd34d" />
-                    <path d="M26 8 H44 L51 16 H22Z" fill="#9cc8ff" />
-                    <circle cx="18" cy="33" r="7" fill="#3b3d4a" /><circle cx="54" cy="33" r="7" fill="#3b3d4a" />
-                  </g>
-                </g>
-
-                {/* Plane with its thank-you banner (path shown nowhere; it is only the route) */}
-                <path ref={planePath} d={PLANE_PATH} fill="none" stroke="none" />
-                <g ref={plane} transform="translate(1330 530) rotate(-4)">
-                  <g stroke={INK} strokeWidth="2.5" strokeLinejoin="round">
-                    <line x1="-58" y1="0" x2="-96" y2="0" />
-                    <rect x="-406" y="-24" width="312" height="48" rx="8" fill="#fff6dc" />
-                    <text x="-250" y="9" textAnchor="middle" stroke="none" fill={INK} style={{ font: 'italic 30px "Instrument Serif", Georgia, serif' }}>
-                      Thanks for scrolling!
-                    </text>
-                    <path d="M-52 -4 C-52 -16 -40 -18 -26 -18 H30 C50 -18 60 -8 60 0 C60 8 50 14 30 14 H-26 C-40 14 -52 10 -52 -4Z" fill="#fffaf0" />
-                    <path d="M-48 -12 L-60 -36 H-44 L-26 -14Z" fill="#ff7a59" />
-                    <path d="M-4 2 L-22 30 H-6 L16 4Z" fill="#ff7a59" />
-                    <circle cx="8" cy="-6" r="4.5" fill="#5b7bd6" /><circle cx="24" cy="-6" r="4.5" fill="#5b7bd6" /><circle cx="40" cy="-6" r="4.5" fill="#5b7bd6" />
-                  </g>
-                </g>
-              </svg>
-
-              {/* Polaroids hang from a garland across the sky; the camera sits on the roadside. */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[42%]">
-                <svg viewBox="0 0 1000 120" preserveAspectRatio="none" className="absolute inset-x-0 top-[4%] h-[18%] w-full">
-                  <path d="M-10 18 Q 250 70 500 40 T 1010 22" fill="none" stroke="#fff6dc" strokeWidth="2" vectorEffect="non-scaling-stroke" opacity="0.9" />
-                </svg>
-                {SNAPS.map((sn, i) => (
-                  <div
-                    key={sn.snap}
-                    data-snap={i}
-                    className="absolute top-[11%] w-[11%] min-w-[4.75rem] max-w-44 origin-top"
-                    style={{ left: `${16 + i * 19}%`, transform: `rotate(${sn.tilt}deg)` } as CSSProperties}
-                  >
-                    <span className="absolute -top-2 left-1/2 z-10 h-4 w-2 -translate-x-1/2 rounded-sm border border-[#1b1a17] bg-[#e9b44c]" />
-                    <Polaroid snap={sn.snap} caption={sn.caption} />
-                  </div>
-                ))}
+                </div>
               </div>
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-[6%] left-[4%] w-[8%] min-w-12">
-                <svg viewBox="0 0 72 56" className="w-full drop-shadow-[0_8px_14px_rgb(0_0_0/0.35)]">
-                  <g stroke={INK} strokeWidth="2.5" strokeLinejoin="round">
-                    <rect x="4" y="14" width="64" height="38" rx="8" fill="#fff3df" />
-                    <path d="M22 14 L28 6 H44 L50 14Z" fill="#fff3df" />
-                    <circle cx="36" cy="33" r="13" fill="#3b3d4a" />
-                    <circle cx="36" cy="33" r="7" fill="#5b7bd6" />
-                    <circle cx="58" cy="22" r="3" fill="#ff7a59" />
-                  </g>
-                  <circle cx="33" cy="30" r="2" fill="#fff" />
-                </svg>
-                <span data-f="flash" className="absolute -inset-[70%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95),transparent_60%)] opacity-0" />
+
+              {/* The viewfinder: focus brackets, a focus point, the exposure readout, shutter and flash. */}
+              <div
+                data-j="vf-box"
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[44%] left-1/2 aspect-[3/2] w-[min(58vw,84svh)] -translate-x-1/2 -translate-y-1/2 [@media(max-aspect-ratio:1/1)]:w-[86vw]"
+              >
+                <div data-j="vf" className="absolute inset-0 opacity-0">
+                  <div data-j="vf-frame" className="absolute inset-0">
+                    {[
+                      'top-0 left-0 border-t-[1.5px] border-l-[1.5px]',
+                      'top-0 right-0 border-t-[1.5px] border-r-[1.5px]',
+                      'bottom-0 left-0 border-b-[1.5px] border-l-[1.5px]',
+                      'bottom-0 right-0 border-b-[1.5px] border-r-[1.5px]',
+                    ].map((c) => (
+                      <span key={c} className={`absolute size-7 border-[rgb(255_250_240/0.92)] ${c}`} />
+                    ))}
+                  </div>
+                  <span className="absolute top-1/2 left-1/2 h-8 w-12 -translate-x-1/2 -translate-y-1/2 border border-[rgb(255_250_240/0.7)]" />
+                  <span data-j="vf-focus-gold" className="absolute top-1/2 left-1/2 h-8 w-12 -translate-x-1/2 -translate-y-1/2 border-2 opacity-0" style={{ borderColor: GOLD }} />
+                  <div className="absolute inset-0 overflow-hidden">
+                    <span data-j="vf-shut-t" className="absolute inset-x-0 top-0 h-1/2 origin-top bg-[#07070c]" style={{ transform: 'scaleY(0)' }} />
+                    <span data-j="vf-shut-b" className="absolute inset-x-0 bottom-0 h-1/2 origin-bottom bg-[#07070c]" style={{ transform: 'scaleY(0)' }} />
+                    <span data-j="vf-flash" className="absolute inset-0 bg-white opacity-0" />
+                  </div>
+                  <div className="absolute inset-x-0 top-full mt-3 flex justify-between font-mono text-[0.68rem] tracking-[0.08em] text-[rgb(255_250_240/0.92)] tabular-nums">
+                    <span className="relative h-6 min-w-[13rem] rounded-sm bg-[rgb(8_8_18/0.5)]">
+                      {frames.map((f) => (
+                        <span key={f.id} data-j="vf-read" className="absolute inset-0 flex items-center px-2 whitespace-nowrap opacity-0">
+                          {f.exposure}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="relative h-6 w-14 rounded-sm bg-[rgb(8_8_18/0.5)]">
+                      {frames.map((f, i) => (
+                        <span key={f.id} data-j="vf-count" className="absolute inset-0 flex items-center justify-center opacity-0">
+                          {i + 1}/{frames.length}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Memories: the veil settles the scene, the prints spread out, and the page signs off. */}
+          <div
+            data-j="veil"
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgb(6_8_20/0.25),rgb(6_8_20/0.62)_45%,rgb(6_8_20/0.82))]"
+          />
+          <div className={`absolute inset-0 flex flex-col items-center justify-center ${scrub ? 'pt-[9svh]' : 'pt-[14%]'}`}>
+            <div className="grid w-[min(72vw,64rem)] grid-cols-4 gap-[clamp(1rem,2.4vw,2.5rem)] [@media(max-aspect-ratio:1/1)]:w-[min(80vw,24rem)] [@media(max-aspect-ratio:1/1)]:grid-cols-2 [@media(max-aspect-ratio:1/1)]:gap-x-5 [@media(max-aspect-ratio:1/1)]:gap-y-7">
+              {frames.map((f, i) => (
+                <div key={f.id} data-slot={i}>
+                  <div data-print={i} style={{ transform: `rotate(${TILTS[i]}deg)` }}>
+                    <div className="sway origin-top" style={{ animationDelay: `${i * -1.3}s`, animationDuration: `${5.5 + i * 0.7}s` } as CSSProperties}>
+                      <Print frame={f} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-[clamp(2rem,6svh,4.5rem)] text-center">
+              <p className="display text-[clamp(2.1rem,4.6vw,4.2rem)]" style={{ color: LIGHT }}>
+                <span data-j="close-a" className="block">
+                  {finale.closing}
+                </span>
+                <em data-j="close-b" className="mt-1 block" style={{ color: GOLD }}>
+                  {finale.closingEmphasis}
+                </em>
+              </p>
+              <div aria-hidden="true" className="mt-6 flex items-center justify-center gap-2">
+                <span data-j="close-line" className="h-px w-20 origin-left" style={{ background: `${GOLD}b3` }} />
+                <span data-j="close-dot" className="size-2 rounded-full" style={{ background: GOLD }} />
               </div>
             </div>
           </div>
+          <div data-j="fade" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[11%] bg-linear-to-t from-bg to-transparent" />
         </div>
       </div>
     </section>

@@ -44,27 +44,28 @@ function Glyph({ id }: { id: Impact['id'] }) {
 
 export function ExperienceTimeline() {
   return (
-    <section id="experience" aria-labelledby="experience-title" className="container-x py-28 sm:py-40">
+    <section id="experience" aria-labelledby="experience-title" className="container-x py-16 sm:py-24">
       <SectionHeading id="experience-title" index="02" label="Career" reveal="clip">
         Experience <em>&amp; impact</em>
       </SectionHeading>
 
-      <ol className="mt-16 border-t border-line" aria-label="Roles, most recent first">
+      <ol className="mt-12 border-t border-line" aria-label="Roles, most recent first">
         {roles.map((role) => (
-          <li key={role.id} data-wipe className="grid gap-6 border-b border-line py-10 lg:grid-cols-12 lg:gap-10">
+          <li key={role.id} data-wipe className="grid gap-5 border-b border-line py-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-3">
               <p className="eyebrow flex items-center gap-2.5 text-ink-3">
                 <span aria-hidden="true" className={`size-1.5 rounded-full ${role.status === 'Current' ? 'bg-gold' : 'bg-ink-3'}`} />
                 <span className={role.status === 'Current' ? 'text-gold-ink' : ''}>{role.status}</span>
               </p>
-              <p className="mt-3 text-lg font-medium text-ink">{role.organization}</p>
-              {role.client && <p className="text-ink-2">{role.client}</p>}
+              <p className="mt-2.5 text-lg font-medium text-ink">{role.organization}</p>
+              {role.client && <p className="mt-0.5 text-sm text-ink-2">{role.client}</p>}
             </div>
             <div className="lg:col-span-9">
-              <h3 className="display text-[clamp(2rem,3.6vw,3.25rem)] text-ink">{role.title}</h3>
-              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[0.95rem] text-ink-2" aria-label={`Focus at ${role.organization}`}>
+              <h3 className="display text-[clamp(1.9rem,3.3vw,3rem)] text-ink">{role.title}</h3>
+              <p className="mt-3 max-w-3xl text-[0.98rem] leading-relaxed text-ink-2">{role.summary}</p>
+              <ul className="mt-4 flex flex-wrap gap-2" aria-label={`Focus at ${role.organization}`}>
                 {role.focus.map((f) => (
-                  <li key={f} className="flex items-center gap-2">
+                  <li key={f} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-raised px-3 py-1 text-[0.82rem] text-ink-2">
                     <span aria-hidden="true" className="size-1 rounded-full bg-cobalt" />
                     {f}
                   </li>
@@ -75,14 +76,15 @@ export function ExperienceTimeline() {
         ))}
       </ol>
 
-      <div className="mt-24">
+      <div className="mt-14">
         <p className="eyebrow text-ink-3">What changed because of the work</p>
-        <ul data-impact className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul data-impact className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {impact.map((it) => (
-            <li key={it.id} className="group flex flex-col rounded-[1.25rem] border border-line bg-bg-raised p-6 transition-[translate,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+            <li key={it.id} className="group flex flex-col rounded-[1.25rem] border border-line bg-bg-raised p-6 transition-[translate,border-color] duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:border-line-strong">
               <Glyph id={it.id} />
-              <h3 className="mt-6 text-lg font-medium text-ink">{it.label}</h3>
-              <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">{it.detail}</p>
+              <h3 className="mt-5 text-lg font-medium text-ink">{it.label}</h3>
+              <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-2">{it.detail}</p>
+              <p className="mt-auto pt-4 font-mono text-[0.7rem] text-ink-3">{it.tech}</p>
             </li>
           ))}
         </ul>
