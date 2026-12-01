@@ -128,7 +128,7 @@ Each stage carries focus tags (CDC, Replayable, Performance, Governance, Securit
 
 `interests/InterestsSection.tsx` is one scroll instrument. Its beats are listed in `SEQ`:
 
-1. **Flight:** a plane traces Delhi → New York across the illustrated globe.
+1. **Flight:** a plane traces Vizag (Visakhapatnam) → New York across the illustrated globe.
 2. **Arrival:** the globe dives toward New York and hands over to an outline of the United States. It is one outline with no state borders, so no visited places are implied.
 3. **Descent:** the map tips back into the horizon, and the road, the car and the skyline rise into golden hour.
 4. **Light:** the drive runs from golden hour through sunset and blue hour into night. A viewfinder carries the light meter (time, colour temperature, exposure, a frame counter and a ruler), and a shutter blink marks each frame.

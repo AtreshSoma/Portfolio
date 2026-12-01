@@ -1,8 +1,8 @@
 import { media } from '../../lib/media'
-import { DEL, JFK, ROUTE } from './geometry'
+import { JFK, ROUTE, VTZ } from './geometry'
 import { US_NYC, US_OUTLINE, US_VIEW } from './usOutline'
 
-/** The illustrated globe with the Delhi → New York arc. The plane and the arc are drawn by scroll. */
+/** The illustrated globe with the Vizag → New York arc. The plane and the arc are drawn by scroll. */
 export function Globe() {
   return (
     <svg viewBox="-220 -220 440 440" className="block size-full overflow-visible" aria-hidden="true" focusable="false">
@@ -17,7 +17,7 @@ export function Globe() {
       <circle r="210" fill="none" stroke="#9cb3ff" strokeOpacity="0.5" strokeWidth="1" />
       <path data-j="route" d={ROUTE} fill="none" stroke="#ffe3a3" strokeWidth="2.6" strokeLinecap="round" pathLength="1" strokeDasharray="1" strokeDashoffset="1" />
       {[
-        { ...DEL, label: 'Delhi', anchor: 'end' as const },
+        { ...VTZ, label: 'Vizag', anchor: 'end' as const },
         { ...JFK, label: 'New York', anchor: 'start' as const },
       ].map(({ x, y, label, anchor }) => (
         <g key={label} transform={`translate(${x} ${y})`}>
@@ -27,7 +27,7 @@ export function Globe() {
           </text>
         </g>
       ))}
-      <g data-j="plane" transform={`translate(${DEL.x} ${DEL.y}) rotate(-136)`}>
+      <g data-j="plane" transform={`translate(${VTZ.x} ${VTZ.y}) rotate(-136)`}>
         <path
           d="M17 0Q16 -2 11 -2.4L3 -2.4 -6 -13 -9 -13 -5 -2.4 -12 -2 -16 -6 -18 -6 -16 0 -18 6 -16 6 -12 2 -5 2.4 -9 13 -6 13 3 2.4 11 2.4Q16 2 17 0Z"
           fill="#fffaeb"

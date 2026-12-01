@@ -1,9 +1,10 @@
 import { US_NYC, US_VIEW } from './usOutline'
 
-// Delhi (DEL) and New York (JFK) on the illustrated globe's orthographic view (centred 54°N, 2°E).
-export const DEL = { x: 178.25, y: -20.62 }
+// Visakhapatnam (VTZ) and New York (JFK) on the illustrated globe's orthographic view (centred 54°N, 2°E,
+// radius 210): x = R·cosφ·sin(λ−λ0), y = −R·(cosφ0·sinφ − sinφ0·cosφ·cos(λ−λ0)).
+export const VTZ = { x: 197.69, y: -12.88 }
 export const JFK = { x: -154.47, y: -48.72 }
-export const ROUTE = `M${DEL.x} ${DEL.y} Q28 -168 ${JFK.x} ${JFK.y}`
+export const ROUTE = `M${VTZ.x} ${VTZ.y} Q32 -172 ${JFK.x} ${JFK.y}`
 
 /** New York's position inside each element (0–1), so zooms and hand-overs pivot on the arrival. */
 export const GLOBE_NYC = { x: (220 + JFK.x) / 440, y: (220 + JFK.y) / 440 }

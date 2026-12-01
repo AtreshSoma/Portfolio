@@ -202,7 +202,7 @@ export function InterestsSection() {
           return { x: gx - ux, y: gy - uy, scale: ((60 / 440) * globe.offsetWidth * 2.4) / (us.offsetWidth * 0.9) }
         }
 
-        // 1 · Flight: Delhi to New York.
+        // 1 · Flight: Vizag to New York.
         tl.fromTo(state, { f: 0 }, { f: 1, duration: d(SEQ.flight), ease: 'sine.inOut' }, SEQ.flight[0])
           .fromTo(sel('atlas'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.08 }, SEQ.descent[0] + 0.01)
           .fromTo(sel('flight-label'), { opacity: 1 }, { opacity: 0, duration: 0.03 }, SEQ.zoom[0])
@@ -258,7 +258,7 @@ export function InterestsSection() {
   return (
     <section ref={root} id="interests" aria-labelledby="interests-title" className="finale relative isolate text-[#f2ede4]">
       <div className="sr-only">
-        <p>A journey closes the page: a flight from Delhi to New York, then one late-November afternoon on the road, from golden hour to city lights. Four moments along the way:</p>
+        <p>A journey closes the page: a flight from Visakhapatnam (Vizag), India, to New York, then one late-November afternoon on the road, from golden hour to city lights. Four moments along the way:</p>
         <ul>
           {frames.map((f) => (
             <li key={f.id}>

@@ -1,5 +1,5 @@
 /**
- * Off the clock: the flight from Delhi to New York, then one late-November afternoon on the road
+ * Off the clock: the flight from Visakhapatnam (Vizag) to New York, then one late-November afternoon on the road
  * there, from golden hour to city lights. No visited places, distances or trips are claimed beyond
  * that route.
  * Times follow that date and place (sunset ≈ 16:28, civil dusk ≈ 16:58); colour temperatures
@@ -55,8 +55,8 @@ export const finale = {
   heading: 'When I log off, I go',
   emphasis: 'looking for the light.',
   body: 'Travel and photography: new places, good light, and the patience to wait for the right frame.',
-  route: { from: 'Delhi 28.61° N, 77.21° E', to: 'New York 40.71° N, 74.01° W' },
-  flight: 'DEL → JFK',
+  route: { from: 'Vizag 17.69° N, 83.22° E', to: 'New York 40.71° N, 74.01° W' },
+  flight: 'VTZ → JFK',
   closing: 'The road goes on.',
   closingEmphasis: 'Thanks for coming along.',
   /** Shown while any frame is still an illustration, so studies are never mistaken for photographs. */
