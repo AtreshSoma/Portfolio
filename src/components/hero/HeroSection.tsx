@@ -227,8 +227,9 @@ export function HeroSection() {
             </h1>
             <div data-hero-copy className="rise mt-6" style={{ '--d': '0.3s' } as CSSProperties}>
               <p className="text-[clamp(1.15rem,1.7vw,1.5rem)] font-medium tracking-tight text-ink">
-                {hero.headline} <span className="text-ink-3">·</span> <span className="text-ink-2">{person.role}</span>
+                {person.role} <span className="text-ink-3">·</span> <span className="text-ink-2">{person.organization}</span>
               </p>
+              <p className="mt-2 font-mono text-[0.68rem] leading-relaxed tracking-[0.04em] text-ink-3">{hero.focus.join(' · ')}</p>
               <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-ink-2 sm:text-lg">{hero.body}</p>
             </div>
             <div data-hero-copy className="rise mt-8 flex flex-wrap gap-3" style={{ '--d': '0.42s' } as CSSProperties}>
@@ -243,13 +244,18 @@ export function HeroSection() {
 
           <dl
             data-hero-copy
-            className="rise mt-9 hidden max-w-[min(46rem,52%)] grid-cols-4 gap-6 border-t border-line pt-5 lg:grid [@media(max-height:680px)]:hidden"
+            className="rise mt-8 hidden max-w-[min(40rem,52%)] grid-cols-2 gap-x-8 gap-y-3.5 border-t border-line pt-5 lg:grid [@media(max-height:680px)]:hidden"
             style={{ '--d': '0.55s' } as CSSProperties}
           >
             {hero.proof.map((p, i) => (
-              <div key={p.label} className="flex flex-col">
-                <dt className="order-2 mt-1.5 text-[0.8rem] leading-snug text-ink-2">{p.label}</dt>
-                <dd className={`display order-1 text-[clamp(1.6rem,2.1vw,2.1rem)] leading-none ${i === 0 ? 'text-gold-ink' : 'text-ink'}`}>{p.value}</dd>
+              <div key={p.area} className="flex flex-col">
+                <dt className="flex flex-col text-[0.88rem] leading-snug font-medium text-ink">
+                  <span aria-hidden="true" className="mb-1 font-mono text-[0.62rem] font-normal text-gold-ink tabular-nums">
+                    0{i + 1}
+                  </span>
+                  {p.area}
+                </dt>
+                <dd className="mt-0.5 hidden text-[0.74rem] leading-snug text-ink-3 [@media(min-height:860px)]:block">{p.detail}</dd>
               </div>
             ))}
           </dl>

@@ -1,11 +1,17 @@
 /**
  * Career history. Employment dates are intentionally omitted: none were supplied or verified.
  * Achievements are stated at the level of detail the owner approved, with no internal system names.
+ * Public wording rule: the Microsoft Finance work was a client engagement. Never state or imply direct
+ * Microsoft employment, and never name the engaging firm (tests/content.test.ts enforces both).
  */
 export interface Role {
   id: string
   organization: string
-  client?: string
+  /**
+   * How the work was engaged, shown with the organization ("Microsoft Finance — Client Engagement").
+   * Used where the work was delivered through a client engagement, so no direct employment is implied.
+   */
+  engagement?: string
   title: string
   status: 'Current' | 'Previous'
   summary: string
@@ -22,25 +28,25 @@ export const roles: Role[] = [
     status: 'Current',
     summary: 'Leading enterprise BI engineering and analytics platform modernization.',
     highlights: [
-      'Sets technical direction for BI engineering across enterprise reporting estates.',
+      'Sets technical direction for BI engineering and leads delivery across business and technology teams.',
       'Delivers governed Power BI field reporting on shared semantic models.',
       'Modernizes the analytics platform and how reports are built, secured and run.',
     ],
-    focus: ['Enterprise BI', 'Power BI field reporting', 'Analytics platform engineering', 'Technical leadership', 'Reporting modernization'],
+    focus: ['Enterprise BI', 'Power BI field reporting', 'Analytics platform engineering', 'Cross-functional technical leadership', 'Reporting modernization'],
   },
   {
-    id: 'microsoft',
-    organization: 'Microsoft',
-    client: 'Finance · Mercury Data Management',
+    id: 'microsoft-finance',
+    organization: 'Microsoft Finance',
+    engagement: 'Client Engagement',
     title: 'Senior Data Engineer',
     status: 'Previous',
-    summary: 'Engineered Azure enterprise data platforms for Microsoft Finance.',
+    summary: 'Engineered Azure enterprise data platforms within the Microsoft Finance data ecosystem.',
     highlights: [
-      'Built distributed PySpark and Delta Lake pipelines on Azure enterprise data platforms.',
-      'Drove Microsoft Fabric modernization, semantic models and dynamic row-level security.',
-      'Tuned pipeline performance and automated data-freshness monitoring.',
+      'Built Azure enterprise data architecture and scalable ETL/ELT on Databricks, PySpark and Delta Lake.',
+      'Drove Microsoft Fabric modernization, Power BI semantic models and dynamic row-level security.',
+      'Automated data-freshness monitoring and tuned pipelines for reliability and performance.',
     ],
-    focus: ['Azure data platforms', 'PySpark & Delta Lake', 'Microsoft Fabric', 'Semantic models & Dynamic RLS', 'Pipeline performance', 'Freshness monitoring'],
+    focus: ['Azure data architecture', 'ETL/ELT engineering', 'Databricks, PySpark & Delta Lake', 'Microsoft Fabric', 'Semantic models & Dynamic RLS', 'Freshness automation'],
   },
 ]
 

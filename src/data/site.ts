@@ -43,15 +43,20 @@ export const links: Links = {
 
 export const hero = {
   headline: person.headline,
-  /** Short credibility line above the name. */
-  eyebrow: `${person.organization} · ex-Microsoft`,
-  body: 'I design and build the cloud data platforms enterprises run on: Azure and Microsoft Fabric lakehouses, PySpark pipelines, governed Power BI semantic models and the AI workflows on top.',
-  /** Verifiable facts only: no invented metrics. */
+  /** The professional identity, shown above the name. */
+  eyebrow: person.headline,
+  /** The disciplines, in one line under the headline. */
+  focus: ['Enterprise Data Architecture', 'Microsoft Azure', 'Microsoft Fabric', 'Business Intelligence', 'AI & Automation'],
+  body: 'I architect scalable enterprise data platforms, modernize analytics ecosystems, and build intelligent solutions that transform complex information into actionable business insights.',
+  /**
+   * Four areas of practice, each with the tools that back it. No figures: the owner chose to show
+   * expertise through architecture and outcomes, never runtime numbers or invented metrics.
+   */
   proof: [
-    { value: '10+', label: 'years in data & analytics engineering' },
-    { value: 'Microsoft', label: 'Senior Data Engineer, Finance' },
-    { value: 'Otsuka', label: 'leads enterprise BI engineering' },
-    { value: '3', label: 'products built end to end' },
+    { area: 'Enterprise Data Architecture', detail: 'Azure · Fabric · governed lakehouses' },
+    { area: 'Cloud & Lakehouse Engineering', detail: 'Databricks · PySpark · Delta Lake' },
+    { area: 'BI & Analytics Leadership', detail: 'Power BI · semantic models · RLS' },
+    { area: 'AI & Product Engineering', detail: 'JobAgent · QUANTA · PlayMagic' },
   ],
   /** The statement that resolves when the portrait has become the data architecture. */
   sequence: {
@@ -63,7 +68,7 @@ export const hero = {
 }
 
 export const about = {
-  lead: 'Over ten years of turning fragile pipelines into governed cloud platforms. At Microsoft I engineered Finance data platforms on Azure and Spark. At Otsuka I lead the BI engineering behind governed Power BI field reporting.',
+  lead: 'Over ten years of turning fragile pipelines into governed cloud platforms. I previously supported Microsoft Finance through a client engagement, engineering Azure and Spark data platforms. At Otsuka I lead the BI engineering behind governed Power BI field reporting.',
 }
 
 export const contact = {

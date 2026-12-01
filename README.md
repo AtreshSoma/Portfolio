@@ -28,7 +28,7 @@ React 19, TypeScript and Tailwind CSS v4 on Vite, with GSAP (ScrollTrigger, Spli
 
 All copy and facts live in typed files under `src/data/`. Components hold no content.
 
-- `site.ts`: identity, hero (eyebrow, body and the four-fact proof strip), about, contact, navigation, and **links**.
+- `site.ts`: identity, hero (identity, focus line, description and the four practice areas in the proof strip; no figures), about, contact, navigation, and **links**.
   - `links.email` and `links.resume` are `null` because no verified public email or résumé was found. Set either one and every résumé or email action appears automatically. For a résumé, put the PDF in `public/` and use `'./resume.pdf'`.
 - `experience.ts`: roles (three highlights each) and the four anonymized engineering case studies (no dates or figures). Each case study names the journey `stage` it appears beside.
 - `toolkit.ts`: services per stage, plus `techIndex`, the grouped technology index shown under the console. A unit test checks that it covers every core skill.

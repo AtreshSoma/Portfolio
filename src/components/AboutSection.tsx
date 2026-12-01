@@ -19,10 +19,15 @@ export function AboutSection() {
 
       {/* The hero carries these on wide screens; phones see them here instead. */}
       <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:hidden">
-        {hero.proof.map((p) => (
-          <div key={p.label} className="flex flex-col bg-bg px-4 py-3">
-            <dt className="order-2 mt-1.5 text-[0.8rem] leading-snug text-ink-2">{p.label}</dt>
-            <dd className="display order-1 text-[1.75rem] leading-none text-ink">{p.value}</dd>
+        {hero.proof.map((p, i) => (
+          <div key={p.area} className="flex flex-col bg-bg px-4 py-3">
+            <dt className="flex flex-col text-[0.88rem] leading-snug font-medium text-ink">
+              <span aria-hidden="true" className="mb-1 font-mono text-[0.62rem] font-normal text-gold-ink tabular-nums">
+                0{i + 1}
+              </span>
+              {p.area}
+            </dt>
+            <dd className="mt-1 text-[0.74rem] leading-snug text-ink-2">{p.detail}</dd>
           </div>
         ))}
       </dl>

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -9,6 +10,8 @@ import { links, nav, person } from '../src/data/site'
 import { operations, platform } from '../src/data/toolkit'
 
 const root = path.resolve(__dirname, '..')
+/** SHA-256 of the engaging firm's name, lowercased: lets tests forbid it without writing it here. */
+const ENGAGING_FIRM_SHA256 = 'f55a85b2f2eb0790b99de47ae3e845fb3132aa8a892354ef4acb332a9473eeb9'
 const mediaFile = (p: string) => path.join(root, 'public', 'media', p)
 const SHOT_WIDTHS = [480, 960, 1440]
 
@@ -83,7 +86,8 @@ describe('links and privacy', () => {
   it('identity matches the brief', () => {
     expect(person.fullName).toBe('Lakshman Atresh Somayajula')
     expect(person.role).toBe('Senior Manager, IT Engineer – BI')
-    expect(roles.map((r) => r.organization)).toEqual(['Otsuka Pharmaceuticals', 'Microsoft'])
+    expect(roles.map((r) => r.organization)).toEqual(['Otsuka Pharmaceuticals', 'Microsoft Finance'])
+    expect(roles.find((r) => r.organization === 'Microsoft Finance')?.engagement).toBe('Client Engagement')
   })
 })
 
@@ -156,11 +160,31 @@ describe('platform and interests', () => {
   })
 })
 
-describe('overview wording', () => {
-  it('the public copy carries no specific before/after timings', () => {
-    const files = readdirSync(path.join(root, 'src', 'data')).map((f) => readFileSync(path.join(root, 'src', 'data', f), 'utf8'))
-    const text = files.join('\n')
-    expect(text).not.toMatch(/2\.5 ?h|18 ?min|10[–-]15 min|1[–-]3 min/)
+/** Every file that ships public text: content, components and the HTML shell (metadata, JSON-LD). */
+const publicText = () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [path.join(dir, e.name)] : []))
+  return [...walk('src/data'), ...walk('src/components'), 'index.html'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n')
+}
+
+describe('public wording', () => {
+  it('carries no specific before/after runtime figures', () => {
+    expect(publicText()).not.toMatch(/2\.5 ?(h|hours)|18 ?min|10\s*[–-]\s*15 ?min|1\s*[–-]\s*3 ?min/i)
+  })
+
+  it('never implies Microsoft employment', () => {
+    expect(publicText()).not.toMatch(/ex-microsoft|former(ly)? (at )?microsoft|microsoft (employee|engineer)|\bat microsoft\b/i)
+  })
+
+  it('never names the engaging firm', () => {
+    // Checked by hash, so the name itself never appears in this public repository.
+    const words = new Set(publicText().toLowerCase().match(/[a-z]+/g))
+    const hashes = new Set([...words].map((w) => createHash('sha256').update(w).digest('hex')))
+    expect(hashes.has(ENGAGING_FIRM_SHA256)).toBe(false)
+  })
+
+  it('presents the Microsoft Finance work as a client engagement', () => {
+    expect(publicText()).toMatch(/Previously supported Microsoft Finance/)
   })
 })
 

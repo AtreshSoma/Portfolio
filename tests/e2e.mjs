@@ -5,6 +5,7 @@
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/'
 const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
@@ -61,6 +62,13 @@ async function axe(page, label) {
   await check('prerendered HTML contains the hero before JavaScript', async () => {
     const html = await (await fetch(BASE)).text()
     assert(html.includes('Atresh.') && html.includes('Data &amp; AI Engineering Leader'), 'hero text missing from served HTML')
+    // Approved public wording, checked in what is actually served (prerendered copy plus metadata).
+    const banned = html.match(/ex-microsoft|former(ly)? (at )?microsoft|microsoft (employee|engineer)|\bat microsoft\b|2\.5 ?(h|hours)|18 ?min/i)
+    assert(!banned, `served HTML contains "${banned?.[0]}"`)
+    // The engaging firm is checked by hash (SHA-256, lowercased), so its name never appears in this repository.
+    const words = new Set(html.toLowerCase().match(/[a-z]+/g))
+    assert(![...words].some((w) => createHash('sha256').update(w).digest('hex') === 'f55a85b2f2eb0790b99de47ae3e845fb3132aa8a892354ef4acb332a9473eeb9'), 'served HTML names the engaging firm')
+    assert(html.includes('Microsoft Finance') && html.includes('Client Engagement'), 'Microsoft Finance client engagement missing from served HTML')
   })
 
   await check('hydrates with zero console errors', async () => {
